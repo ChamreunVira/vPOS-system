@@ -44,10 +44,14 @@ class CategoryController extends Controller
         return redirect()->route('categories.index')->with('success', 'Category updated.');
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function updateStatus(Request $request, Category $category): RedirectResponse
     {
-        $category->delete();
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
 
-        return redirect()->route('categories.index')->with('success', 'Category deleted.');
+        $category->update($data);
+
+        return back()->with('success', 'Category status updated.');
     }
 }

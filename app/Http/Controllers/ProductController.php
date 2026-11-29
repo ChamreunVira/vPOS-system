@@ -107,6 +107,17 @@ class ProductController extends Controller
         return redirect()->route('products.index')->with('success', 'Product updated.');
     }
 
+    public function updateStatus(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        $product->update($data);
+
+        return back()->with('success', 'Product status updated.');
+    }
+
     public function destroy(Product $product): RedirectResponse
     {
         $product->update(['status' => 'inactive']);

@@ -58,16 +58,14 @@ class ExpenseCategoryController extends Controller
             ->with('success', 'Expense category updated successfully.');
     }
 
-    public function destroy(ExpenseCategory $expenseCategory): RedirectResponse
+    public function updateStatus(Request $request, ExpenseCategory $expenseCategory): RedirectResponse
     {
-        if ($expenseCategory->expenses()->exists()) {
-            return redirect()->route('expenses.index', ['tab' => 'categories'])
-                ->with('error', 'Cannot delete category because it has recorded expenses. You can deactivate it instead.');
-        }
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
 
-        $expenseCategory->delete();
+        $expenseCategory->update($data);
 
-        return redirect()->route('expenses.index', ['tab' => 'categories'])
-            ->with('success', 'Expense category deleted.');
+        return back()->with('success', 'Expense category status updated successfully.');
     }
 }

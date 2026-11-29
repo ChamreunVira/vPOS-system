@@ -17,23 +17,36 @@
                 </x-ui.button>
             @endif
 
-            @if ($purchase->canCancel())
-                <form method="POST" action="{{ route('purchases.cancel', $purchase) }}" onsubmit="return confirm('Are you sure you want to cancel this purchase order?')">
-                    @csrf
-                    <x-ui.button type="submit" variant="danger" icon="x">
-                        Cancel order
-                    </x-ui.button>
-                </form>
-            @endif
+            @if ($purchase->canCancel() || $purchase->canDelete())
+                <x-dropdown align="right" width="48">
+                    <x-slot:trigger>
+                        <x-ui.button variant="ghost" icon="dots" aria-label="More purchase order actions"
+                            aria-haspopup="true" ::aria-expanded="open" />
+                    </x-slot:trigger>
 
-            @if ($purchase->canDelete())
-                <form method="POST" action="{{ route('purchases.destroy', $purchase) }}" onsubmit="return confirm('Are you sure you want to delete this purchase order?')">
-                    @csrf
-                    @method('DELETE')
-                    <x-ui.button type="submit" variant="delete" icon="trash">
-                        Delete
-                    </x-ui.button>
-                </form>
+                    <x-slot:content>
+                        @if ($purchase->canCancel())
+                            <form method="POST" action="{{ route('purchases.cancel', $purchase) }}"
+                                onsubmit="return confirm('Are you sure you want to cancel this purchase order?')">
+                                @csrf
+                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
+                                    Cancel purchase order
+                                </button>
+                            </form>
+                        @endif
+
+                        @if ($purchase->canDelete())
+                            <form method="POST" action="{{ route('purchases.destroy', $purchase) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this purchase order?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
+                                    Delete purchase order
+                                </button>
+                            </form>
+                        @endif
+                    </x-slot:content>
+                </x-dropdown>
             @endif
         </div>
     </x-ui.page-header>

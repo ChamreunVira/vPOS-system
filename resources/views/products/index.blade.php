@@ -50,21 +50,16 @@
                     <td class="text-right text-neutral-600"><x-ui.money :amount="$product->cost" /></td>
                     <td class="text-right"><x-ui.money :amount="$product->price" /></td>
                     <td class="text-right font-money">{{ $product->stock }}</td>
-                    <td><x-ui.status :status="$product->status" /></td>
+                    <td>
+                        <x-form.status-toggle :action="route('products.status', $product)"
+                            :status="$product->status" :label="'Set '.$product->name.' status'" />
+                    </td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             <x-ui.button :href="route('products.show', $product)" variant="view" size="sm" icon="arrow-up-right"
                                 aria-label="View product">View</x-ui.button>
                             <x-ui.button :href="route('products.edit', $product)" variant="edit" size="sm" icon="pencil"
                                 aria-label="Edit product">Edit</x-ui.button>
-                            @if ($product->status === 'active')
-                                <form method="POST" action="{{ route('products.destroy', $product) }}"
-                                    onsubmit="return confirm('Deactivate this product? It will remain in sales history.')">
-                                    @csrf @method('DELETE')
-                                    <x-ui.button type="submit" variant="warning" size="sm" icon="pause"
-                                        aria-label="Deactivate product">Deactivate</x-ui.button>
-                                </form>
-                            @endif
                         </div>
                     </td>
                 </tr>

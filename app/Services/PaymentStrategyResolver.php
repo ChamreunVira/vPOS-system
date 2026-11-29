@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Contracts\PaymentProcessor;
 use App\Strategies\CardPaymentStrategy;
 use App\Strategies\CashPaymentStrategy;
-use App\Strategies\KhqrPaymentStrategy;
+use App\Strategies\KHQRPaymentStrategy;
 use InvalidArgumentException;
 
 class PaymentStrategyResolver
@@ -14,7 +14,7 @@ class PaymentStrategyResolver
     {
         return match ($method) {
             'cash' => app(CashPaymentStrategy::class),
-            'khqr' => app(KhqrPaymentStrategy::class),
+            'khqr' => app(KHQRPaymentStrategy::class),
             'card' => app(CardPaymentStrategy::class),
             default => throw new InvalidArgumentException("Unsupported payment method: {$method}"),
         };

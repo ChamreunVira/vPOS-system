@@ -87,6 +87,17 @@ class CustomerController extends Controller
         return redirect()->route('customers.index')->with('success', 'Customer updated.');
     }
 
+    public function updateStatus(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        $customer->update($data);
+
+        return back()->with('success', 'Customer status updated.');
+    }
+
     public function destroy(Customer $customer): RedirectResponse
     {
         $customer->delete();

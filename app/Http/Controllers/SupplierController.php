@@ -70,6 +70,17 @@ class SupplierController extends Controller
         return to_route('suppliers.index')->with('success', 'Supplier updated.');
     }
 
+    public function updateStatus(Request $request, Supplier $supplier): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        $supplier->update($data);
+
+        return back()->with('success', 'Supplier status updated.');
+    }
+
     /**
      * Remove the specified resource from storage.
      */

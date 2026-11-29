@@ -13,14 +13,13 @@
                             <td><span class="flex items-center gap-3"><x-ui.avatar :name="$employee->name" size="sm" /><span><span class="block font-medium">{{ $employee->name }}</span><span class="text-xs text-ink-muted">{{ $employee->email }}</span></span></span></td>
                             <td class="font-money text-neutral-600">{{ $employee->phone ?: 'N/A' }}</td>
                             <td><x-ui.badge :variant="$employee->role?->name === 'admin' ? 'solid' : 'soft'">{{ $employee->role?->name ? __(ucfirst($employee->role->name)) : __('Unassigned') }}</x-ui.badge></td>
-                            <td><x-ui.status :status="$employee->status" /></td>
+                            <td>
+                                <x-form.status-toggle :action="route('employees.status', $employee)"
+                                    :status="$employee->status" :label="'Set '.$employee->name.' status'" />
+                            </td>
                             <td class="text-right">
                                 <div class="flex justify-end gap-1">
                                     <x-ui.button :href="route('employees.edit', $employee->id)" variant="edit" size="sm" icon="pencil" aria-label="Edit">Edit</x-ui.button>
-                                    <form method="POST" action="{{ route('employees.destroy', $employee->id) }}" onsubmit="return confirm('Deactivate this employee? They will no longer be able to sign in.')">
-                                        @csrf @method('DELETE')
-                                        <x-ui.button type="submit" variant="warning" size="sm" icon="pause" aria-label="Deactivate">Deactivate</x-ui.button>
-                                    </form>
                                 </div>
                             </td>
                         </tr>

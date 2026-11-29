@@ -62,7 +62,7 @@
                         <th class="text-right">Expenses count</th>
                         <th class="text-right">Total spent</th>
                         <th>Status</th>
-                        <th></th>
+                        <th><span class="sr-only">Actions</span></th>
                     </tr>
                 </x-slot:head>
 
@@ -81,7 +81,8 @@
                             <x-ui.money :amount="$category->expenses_sum_amount ?? 0" />
                         </td>
                         <td>
-                            <x-ui.status :status="$category->status" />
+                            <x-form.status-toggle :action="route('expense-categories.status', $category)"
+                                :status="$category->status" :label="'Set '.$category->name.' status'" />
                         </td>
                         <td class="text-right">
                             <div class="flex items-center justify-end gap-1">
@@ -93,13 +94,6 @@
                                         description: @js($category->description ?? ''),
                                         status: @js($category->status),
                                     })">Edit</x-ui.button>
-                                <form method="POST" action="{{ route('expense-categories.destroy', $category) }}"
-                                    onsubmit="return confirm('Delete this expense category?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.button type="submit" variant="delete" size="sm" icon="trash"
-                                        aria-label="Delete">Delete</x-ui.button>
-                                </form>
                             </div>
                         </td>
                     </tr>

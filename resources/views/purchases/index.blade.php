@@ -91,32 +91,49 @@
                         <x-ui.status :status="$purchase->status" />
                     </td>
                     <td class="text-right">
-                        <div class="flex items-center justify-end gap-1">
-                            <x-ui.button :href="route('purchases.show', $purchase)" variant="view" size="sm" icon="arrow-up-right"
-                                aria-label="View {{ $purchase->purchase_number }}">View</x-ui.button>
+                        <div x-data="{ open: false }" @click.outside="open = false"
+                            @keydown.escape="open = false" class="flex flex-col items-end gap-1">
+                            <div class="flex items-center justify-end gap-1">
+                                <x-ui.button :href="route('purchases.show', $purchase)" variant="view" size="sm" icon="arrow-up-right"
+                                    aria-label="View {{ $purchase->purchase_number }}">View</x-ui.button>
 
-                            @if ($purchase->canEdit())
-                                <x-ui.button :href="route('purchases.edit', $purchase)" variant="edit" size="sm" icon="pencil"
-                                    aria-label="Edit {{ $purchase->purchase_number }}">Edit</x-ui.button>
-                            @endif
+                                @if ($purchase->canEdit() || $purchase->canCancel() || $purchase->canDelete())
+                                    <x-ui.button type="button" variant="ghost" size="sm" icon="dots"
+                                        :aria-label="'More actions for '.$purchase->purchase_number"
+                                        aria-haspopup="true" ::aria-expanded="open" @click="open = ! open" />
+                                @endif
+                            </div>
 
-                            @if ($purchase->canCancel())
-                                <form method="POST" action="{{ route('purchases.cancel', $purchase) }}"
-                                    onsubmit="return confirm('Are you sure you want to cancel purchase order {{ $purchase->purchase_number }}?')">
-                                    @csrf
-                                    <x-ui.button type="submit" variant="warning" size="sm" icon="x"
-                                        aria-label="Cancel {{ $purchase->purchase_number }}">Cancel</x-ui.button>
-                                </form>
-                            @endif
+                            @if ($purchase->canEdit() || $purchase->canCancel() || $purchase->canDelete())
+                                <div x-show="open" x-cloak
+                                    class="w-48 rounded-lg border border-neutral-200 bg-white py-1 text-left shadow-lg">
+                                    @if ($purchase->canEdit())
+                                        <x-dropdown-link :href="route('purchases.edit', $purchase)" @click="open = false">
+                                            Edit purchase order
+                                        </x-dropdown-link>
+                                    @endif
 
-                            @if ($purchase->canDelete())
-                                <form method="POST" action="{{ route('purchases.destroy', $purchase) }}"
-                                    onsubmit="return confirm('Are you sure you want to delete purchase order {{ $purchase->purchase_number }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.button type="submit" variant="delete" size="sm" icon="trash"
-                                        aria-label="Delete {{ $purchase->purchase_number }}">Delete</x-ui.button>
-                                </form>
+                                    @if ($purchase->canCancel())
+                                        <form method="POST" action="{{ route('purchases.cancel', $purchase) }}"
+                                            onsubmit="return confirm('Are you sure you want to cancel purchase order {{ $purchase->purchase_number }}?')">
+                                            @csrf
+                                            <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
+                                                Cancel purchase order
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    @if ($purchase->canDelete())
+                                        <form method="POST" action="{{ route('purchases.destroy', $purchase) }}"
+                                            onsubmit="return confirm('Are you sure you want to delete purchase order {{ $purchase->purchase_number }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
+                                                Delete purchase order
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             @endif
                         </div>
                     </td>

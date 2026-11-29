@@ -23,20 +23,19 @@
             </form>
 
             <x-ui.table>
-                <x-slot:head><tr><th>Name</th><th>Description</th><th class="text-right">Products</th><th>Status</th><th></th></tr></x-slot:head>
+                <x-slot:head><tr><th>Name</th><th>Description</th><th class="text-right">Products</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></x-slot:head>
                 @foreach ($categories as $category)
                     <tr>
                         <td class="font-medium">{{ $category['name'] }}</td>
                         <td class="text-neutral-600">{{ $category['description'] }}</td>
                         <td class="text-right font-money">{{ $category['products_count'] }}</td>
-                        <td><x-ui.status :status="$category['status']" /></td>
+                        <td>
+                            <x-form.status-toggle :action="route('categories.status', $category['id'])"
+                                :status="$category['status']" :label="'Set '.$category['name'].' status'" />
+                        </td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <span class="contents" @click="edit({{ Js::from($category) }})"><x-ui.button variant="edit" size="sm" icon="pencil" aria-label="Edit">Edit</x-ui.button></span>
-                                <form method="POST" action="{{ route('categories.destroy', $category['id']) }}" onsubmit="return confirm('Delete this category?')">
-                                    @csrf @method('DELETE')
-                                    <x-ui.button type="submit" variant="delete" size="sm" icon="trash" aria-label="Delete">Delete</x-ui.button>
-                                </form>
                             </div>
                         </td>
                     </tr>

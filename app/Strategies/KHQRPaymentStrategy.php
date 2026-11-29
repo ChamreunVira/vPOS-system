@@ -3,13 +3,17 @@
 namespace App\Strategies;
 
 use App\Contracts\PaymentProcessor;
+use App\Helper\KHQRBakongPayment;
 use Override;
 
-class KhqrPaymentStrategy implements PaymentProcessor
+class KHQRPaymentStrategy implements PaymentProcessor
 {
     #[Override]
     public function process(float $total, array $data): array
     {
+
+        $response = KHQRBakongPayment::generate($total, $data['id']);
+
         return [
             'status' => 'pending',
             'amount' => $total,

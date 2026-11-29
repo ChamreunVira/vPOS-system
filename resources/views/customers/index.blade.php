@@ -26,7 +26,10 @@
                     <td class="text-right font-money">{{ $customer['orders_count'] }}</td>
                     <td class="text-right"><x-ui.money :amount="$customer['total_spent']" /></td>
                     <td class="text-neutral-600">{{ $customer['last_visit'] }}</td>
-                    <td><x-ui.status :status="$customer['status']" /></td>
+                    <td>
+                        <x-form.status-toggle :action="route('customers.status', $customer['id'])"
+                            :status="$customer['status']" :label="'Set '.$customer['name'].' status'" />
+                    </td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             <x-ui.button :href="route('customers.show', $customer['id'])" variant="view" size="sm" icon="arrow-up-right"

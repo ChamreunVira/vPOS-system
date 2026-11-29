@@ -44,9 +44,12 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
     Route::get('pos/scanner/events', [ScannerSessionController::class, 'events'])->name('pos.scanner.events');
 
     Route::post('products/recognize-image', [ProductOcrController::class, 'recognize'])->name('products.recognize-image');
+    Route::patch('products/{product}/status', [ProductController::class, 'updateStatus'])->name('products.status');
     Route::resource('products', ProductController::class);
     Route::get('products/{product}/movements', [InventoryController::class, 'productMovements'])->name('products.movements');
-    Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('categories/{category}/status', [CategoryController::class, 'updateStatus'])->name('categories.status');
+    Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update']);
+    Route::patch('units/{unit}/status', [UnitController::class, 'updateStatus'])->name('units.status');
     Route::resource('units', UnitController::class)->only(['index', 'store', 'update']);
 
     Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
@@ -59,13 +62,16 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
     Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
 
+    Route::patch('customers/{customer}/status', [CustomerController::class, 'updateStatus'])->name('customers.status');
     Route::resource('customers', CustomerController::class);
+    Route::patch('suppliers/{supplier}/status', [SupplierController::class, 'updateStatus'])->name('suppliers.status');
     Route::resource('suppliers', SupplierController::class)->except(['show']);
     Route::get('purchases/export', [PurchaseOrderController::class, 'export'])->name('purchases.export');
     Route::post('purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->name('purchases.receive');
     Route::post('purchases/{purchase}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchases.cancel');
     Route::resource('purchases', PurchaseOrderController::class);
-    Route::resource('expense-categories', ExpenseCategoryController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('expense-categories/{expenseCategory}/status', [ExpenseCategoryController::class, 'updateStatus'])->name('expense-categories.status');
+    Route::resource('expense-categories', ExpenseCategoryController::class)->only(['index', 'store', 'update']);
     Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('expenses/export', [ExpenseController::class, 'export'])->name('expenses.export');
 
@@ -77,6 +83,7 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
 
     Route::post('language', [LocaleController::class, 'update'])->name('locale.update');
     Route::put('roles/permissions', [RolePermissionController::class, 'updateMatrix'])->name('roles.permissions.update');
+    Route::patch('employees/{employee}/status', [EmployeeController::class, 'updateStatus'])->name('employees.status');
     Route::resource('employees', EmployeeController::class)->except(['show']);
 
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');

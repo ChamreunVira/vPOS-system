@@ -82,6 +82,23 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')->with('success', 'Employee updated.');
     }
 
+    public function updateStatus(Request $request, User $employee): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        if (Auth::user()?->is($employee) && $data['status'] === 'inactive') {
+            throw ValidationException::withMessages([
+                'employee' => 'You cannot deactivate your own account.',
+            ]);
+        }
+
+        $employee->update($data);
+
+        return back()->with('success', 'Employee status updated.');
+    }
+
     public function destroy(User $employee): RedirectResponse
     {
         if (Auth::user()?->is($employee)) {

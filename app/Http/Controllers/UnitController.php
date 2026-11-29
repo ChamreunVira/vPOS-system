@@ -33,6 +33,17 @@ class UnitController extends Controller
         return redirect()->route('units.index')->with('status', 'Unit updated.');
     }
 
+    public function updateStatus(Request $request, Unit $unit): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', 'in:'.implode(',', SoftDeleteStatus::all())],
+        ]);
+
+        $unit->update($data);
+
+        return back()->with('status', 'Unit status updated.');
+    }
+
     /**
      * @return array{name: string, abbreviation: string, type: string, allow_decimal: bool, status: string}
      */

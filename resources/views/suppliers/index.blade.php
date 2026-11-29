@@ -32,19 +32,15 @@
                     <td class="text-neutral-600">{{ $supplier->email }}</td>
                     <td class="max-w-xs truncate text-neutral-600">{{ $supplier->address }}</td>
                     <td class="text-right font-money">{{ $supplier->purchase_orders_count }}</td>
-                    <td><x-ui.status :status="$supplier->status" /></td>
+                    <td>
+                        <x-form.status-toggle :action="route('suppliers.status', $supplier)"
+                            :status="$supplier->status" :label="'Set '.$supplier->name.' status'" />
+                    </td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             <x-ui.button :href="route('suppliers.edit', $supplier)" variant="edit" size="sm" icon="pencil"
                                 aria-label="Edit {{ $supplier->name }}">Edit</x-ui.button>
-                            @if ($supplier->purchase_orders_count > 0 && $supplier->status === 'active')
-                                <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}"
-                                    onsubmit="return confirm('Deactivate this supplier?')">
-                                    @csrf @method('DELETE')
-                                    <x-ui.button type="submit" variant="warning" size="sm" icon="pause"
-                                        aria-label="Deactivate {{ $supplier->name }}">Deactivate</x-ui.button>
-                                </form>
-                            @elseif ($supplier->purchase_orders_count === 0)
+                            @if ($supplier->purchase_orders_count === 0)
                                 <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}"
                                     onsubmit="return confirm('Delete this supplier?')">
                                     @csrf @method('DELETE')
