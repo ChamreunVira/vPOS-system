@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Models\Supplier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,9 @@ class SupplierController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate($this->rules());
-        $validated['status'] = $request->boolean('status') ? 'active' : 'inactive';
+        $validated['status'] = $request->boolean('status')
+            ? SoftDeleteStatus::Active->value
+            : SoftDeleteStatus::Inactive->value;
 
         Supplier::create($validated);
 
@@ -63,7 +66,9 @@ class SupplierController extends Controller
     public function update(Request $request, Supplier $supplier): RedirectResponse
     {
         $validated = $request->validate($this->rules($supplier));
-        $validated['status'] = $request->boolean('status') ? 'active' : 'inactive';
+        $validated['status'] = $request->boolean('status')
+            ? SoftDeleteStatus::Active->value
+            : SoftDeleteStatus::Inactive->value;
 
         $supplier->update($validated);
 
@@ -73,7 +78,7 @@ class SupplierController extends Controller
     public function updateStatus(Request $request, Supplier $supplier): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $supplier->update($data);
@@ -87,7 +92,7 @@ class SupplierController extends Controller
     public function destroy(Supplier $supplier): RedirectResponse
     {
         if ($supplier->purchaseOrders()->exists()) {
-            $supplier->update(['status' => 'inactive']);
+            $supplier->update(['status' => SoftDeleteStatus::Inactive->value]);
 
             return to_route('suppliers.index')->with('success', 'Supplier deactivated.');
         }

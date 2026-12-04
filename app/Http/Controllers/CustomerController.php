@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -37,16 +39,8 @@ class CustomerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-            'status' => ['nullable'],
-        ]);
-
-        $data['status'] = $request->boolean('status') ? 'active' : 'inactive';
+        $data = $this->validatedData($request);
+        $data['status'] = $this->resolveStatus($request);
 
         Customer::create($data);
 
@@ -71,16 +65,8 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-            'status' => ['nullable'],
-        ]);
-
-        $data['status'] = $request->boolean('status') ? 'active' : 'inactive';
+        $data = $this->validatedData($request);
+        $data['status'] = $this->resolveStatus($request);
 
         $customer->update($data);
 
@@ -90,7 +76,7 @@ class CustomerController extends Controller
     public function updateStatus(Request $request, Customer $customer): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $customer->update($data);
@@ -103,5 +89,27 @@ class CustomerController extends Controller
         $customer->delete();
 
         return redirect()->route('customers.index')->with('success', 'Customer deleted.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'status' => ['nullable'],
+        ]);
+    }
+
+    private function resolveStatus(Request $request): string
+    {
+        return $request->boolean('status')
+            ? SoftDeleteStatus::Active->value
+            : SoftDeleteStatus::Inactive->value;
     }
 }

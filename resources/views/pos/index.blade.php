@@ -57,23 +57,6 @@
                 </x-ui.button>
             </header>
 
-            {{-- <div
-                class="flex flex-wrap items-center gap-2 border-b border-line bg-neutral-50 px-4 py-2 text-xs text-neutral-700">
-                <span class="font-medium">{{ __('Shortcuts') }}:</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">F2</kbd>
-                    {{ __('Scan') }}</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">F4</kbd>
-                    {{ __('Cash') }}</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">F8</kbd>
-                    {{ __('KHQR') }}</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">F9</kbd>
-                    {{ __('Card') }}</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">F10</kbd>
-                    {{ __('Complete sale') }}</span>
-                <span><kbd class="rounded border border-neutral-300 bg-white px-1.5 py-0.5 font-mono">Esc</kbd>
-                    {{ __('Close') }}</span>
-            </div> --}}
-
             <div class="flex flex-wrap gap-2 border-b border-line bg-white px-4 py-2.5">
                 <template x-for="name in categories" :key="name">
                     <button type="button" @click="category = name" :aria-pressed="category === name"
@@ -191,9 +174,6 @@
                 </select>
             </div>
 
-            {{-- Cart lines (the only scrolling area).
-                 Horizontal padding lives on the <li> only; the symmetric gutter keeps left/right space equal
-                 whether or not a classic scrollbar is shown. --}}
             <ul
                 class="min-h-0 flex-1 divide-y divide-neutral-100 overflow-y-auto overscroll-contain scrollbar-gutter:stable_both-edges">
                 <template x-for="line in cart" :key="line.id">
@@ -218,7 +198,6 @@
                                 x-text="usd(line.price) + ' each'"></p>
                         </div>
 
-                        {{-- Remove: icon-only. Negative margins keep the 44px tap target without inflating the row --}}
                         <button type="button" @click="removeFromCart(line)"
                             class="col-start-3 row-start-1 -my-2 -mr-3 inline-flex size-11 items-center justify-center justify-self-end rounded-lg text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
                             aria-label="{{ __('Remove item') }}" title="{{ __('Remove item') }}">
@@ -229,8 +208,6 @@
                         <div role="group"
                             class="col-start-2 row-start-2 flex w-fit shrink-0 items-center rounded-lg border border-neutral-300"
                             :aria-label="'Quantity controls for ' + line.name">
-                            <span
-                                class="shrink-0 pl-2 pr-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">{{ __('Qty') }}</span>
                             <button type="button" @click="decrease(line)"
                                 class="inline-flex size-10 shrink-0 items-center justify-center text-neutral-800 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-950"
                                 aria-label="{{ __('Decrease quantity') }}" title="{{ __('Decrease quantity') }}">
@@ -241,9 +218,11 @@
                                 @change="line.quantity = Number.isFinite(Number($event.target.value)) ? Math.max(0.01, Math.min(line.stock, Math.round(Number($event.target.value) * 100) / 100)) : 0.01"
                                 class="font-money h-10 w-16 shrink-0 border-0 bg-transparent p-0 text-center text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
                                 :aria-label="'Quantity for ' + line.name">
-                            <span x-show="!line.allowDecimal"
+                            
+                                <span x-show="!line.allowDecimal"
                                 class="font-money inline-block min-w-8 shrink-0 text-center text-sm tabular-nums"
                                 x-text="line.quantity"></span>
+
                             <button type="button" @click="increase(line)" :disabled="line.quantity >= line.stock"
                                 class="inline-flex size-10 shrink-0 items-center justify-center text-neutral-800 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-950"
                                 aria-label="{{ __('Increase quantity') }}" title="{{ __('Increase quantity') }}">
@@ -311,7 +290,7 @@
                         <dd class="font-money" x-text="usd(vatAmount)"></dd>
                     </div>
                 </dl>
-                <div class="flex items-end justify-between border-t border-line pt-3">
+                <div class="flex items-end justify-between border-t border-dashed border-line pt-3">
                     <span class="inline-flex items-center gap-2 text-base font-bold">
                         <x-ui.icon name="wallet" class="size-5" /> {{ __('Total') }}
                     </span>
@@ -325,11 +304,10 @@
                 {{-- Payment methods --}}
                 <div class="grid grid-cols-3 gap-2" role="group" aria-label="{{ __('Payment method') }}">
                     @foreach ([
-                            'cash' => [__('Cash'), 'banknote', 'bg-emerald-600 hover:bg-emerald-500', 'bg-emerald-500 hover:bg-emerald-600'],
-                            'khqr' => [__('KHQR'), 'qr-code', 'bg-red-600 hover:bg-red-500', 'bg-red-500 hover:bg-red-600'],
-                            'card' => [__('Card'), 'credit-card', 'bg-blue-600 hover:bg-blue-500', 'bg-blue-500 hover:bg-blue-600'],
-                        ] as $key 
-                        => [$label, $icon, $activeColor, $inactiveColor])
+        'cash' => [__('Cash'), 'banknote', 'bg-emerald-400 hover:bg-emerald-500', 'bg-emerald-500 hover:bg-emerald-600'],
+        'khqr' => [__('KHQR'), 'qr-code', 'bg-red-400 hover:bg-red-500', 'bg-red-500 hover:bg-red-600'],
+        'card' => [__('Card'), 'credit-card', 'bg-blue-400 hover:bg-blue-500', 'bg-blue-500 hover:bg-blue-600'],
+    ] as $key => [$label, $icon, $activeColor, $inactiveColor])
                         <button type="button" :aria-pressed="method === '{{ $key }}'"
                             @click="selectPaymentMethod('{{ $key }}')"
                             :class="method === '{{ $key }}' ?
@@ -338,8 +316,6 @@
                             class="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold text-white transition duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 motion-reduce:transition-none">
                             <x-ui.icon :name="$icon" class="size-6" />
                             {{ $label }}
-                            <x-ui.icon name="check" x-show="method === '{{ $key }}'" x-cloak
-                                class="absolute right-1.5 top-1.5 size-4" />
                         </button>
                     @endforeach
                 </div>
@@ -534,7 +510,8 @@
                         <div x-show="method === 'khqr'" x-cloak
                             class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-400 p-8 text-center">
                             <x-ui.icon name="qr-code" class="size-32 text-neutral-950" />
-                            <p cPO-000001	Bunchhean Group	Nov 27, 2026	—lass="text-sm font-medium">Ask the customer to scan with any Bakong banking app.</p>
+                            <p cPO-000001 Bunchhean Group Nov 27, 2026 —lass="text-sm font-medium">Ask the customer to
+                                scan with any Bakong banking app.</p>
                             <p class="text-xs text-ink-muted">Ask the customer to scan your merchant QR and verify the
                                 payment before completing the sale.</p>
                         </div>

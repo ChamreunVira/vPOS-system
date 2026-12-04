@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -33,19 +34,31 @@ class SettingController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $request->validate([
+        $currencies = config('vpos.currencies', ['USD', 'KHR']);
+        $receiptPapers = config('vpos.receipt_papers', ['58mm', '80mm']);
+
+        $validated = $request->validate([
+            'business' => ['nullable', 'array'],
             'business.name' => ['required', 'string', 'max:255'],
             'business.phone' => ['nullable', 'string', 'max:50'],
             'business.email' => ['nullable', 'email', 'max:255'],
             'business.vat_number' => ['nullable', 'string', 'max:100'],
             'business.address' => ['nullable', 'string', 'max:500'],
-            'currency.primary' => ['required', 'string', 'in:USD,KHR'],
-            'currency.secondary' => ['nullable', 'string', 'in:USD,KHR,'],
+            'currency' => ['nullable', 'array'],
+            'currency.primary' => ['required', 'string', Rule::in($currencies)],
+            'currency.secondary' => ['nullable', 'string', Rule::in([...$currencies, ''])],
             'currency.rate' => ['required', 'numeric', 'min:1'],
             'currency.vat_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'receipt.paper' => ['required', 'string', 'in:58mm,80mm'],
+            'currency.vat_enabled' => ['nullable', 'boolean'],
+            'currency.prices_include_vat' => ['nullable', 'boolean'],
+            'receipt' => ['nullable', 'array'],
+            'receipt.paper' => ['required', 'string', Rule::in($receiptPapers)],
             'receipt.header' => ['nullable', 'string', 'max:500'],
             'receipt.footer' => ['nullable', 'string', 'max:500'],
+            'receipt.show_logo' => ['nullable', 'boolean'],
+            'receipt.show_khr' => ['nullable', 'boolean'],
+            'receipt.auto_print' => ['nullable', 'boolean'],
+            'khqr' => ['nullable', 'array'],
             'khqr.account_name' => ['nullable', 'string', 'max:255'],
             'khqr.bakong_id' => ['nullable', 'string', 'max:255'],
             'khqr.merchant_city' => ['nullable', 'string', 'max:100'],
@@ -53,7 +66,7 @@ class SettingController extends Controller
         ]);
 
         // --- Business profile ---
-        foreach ($request->input('business', []) as $field => $value) {
+        foreach ($validated['business'] ?? [] as $field => $value) {
             Setting::set("business.{$field}", (string) $value);
         }
 
@@ -68,7 +81,7 @@ class SettingController extends Controller
         }
 
         // --- Currency & VAT ---
-        $currency = $request->input('currency', []);
+        $currency = $validated['currency'] ?? [];
         $currency['vat_enabled'] = $request->boolean('currency.vat_enabled');
         $currency['prices_include_vat'] = $request->boolean('currency.prices_include_vat');
         foreach ($currency as $field => $value) {
@@ -76,7 +89,7 @@ class SettingController extends Controller
         }
 
         // --- Receipt ---
-        $receipt = $request->input('receipt', []);
+        $receipt = $validated['receipt'] ?? [];
         $receipt['show_logo'] = $request->boolean('receipt.show_logo');
         $receipt['show_khr'] = $request->boolean('receipt.show_khr');
         $receipt['auto_print'] = $request->boolean('receipt.auto_print');
@@ -86,11 +99,7 @@ class SettingController extends Controller
 
         // --- Payment methods: sync PaymentMethod table ---
         $paymentToggles = $request->input('payments', []);
-        $allMethods = [
-            'cash' => 'Cash',
-            'khqr' => 'KHQR',
-            'card' => 'Card',
-        ];
+        $allMethods = config('vpos.payment_method_labels', []);
         foreach ($allMethods as $code => $name) {
             $enabled = isset($paymentToggles[$code]) && (bool) $paymentToggles[$code];
             PaymentMethod::updateOrCreate(
@@ -100,7 +109,7 @@ class SettingController extends Controller
         }
 
         // --- KHQR ---
-        foreach ($request->input('khqr', []) as $field => $value) {
+        foreach ($validated['khqr'] ?? [] as $field => $value) {
             Setting::set("khqr.{$field}", (string) $value);
         }
 

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
@@ -47,7 +49,7 @@ class CategoryController extends Controller
     public function updateStatus(Request $request, Category $category): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $category->update($data);

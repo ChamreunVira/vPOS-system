@@ -7,11 +7,14 @@ enum SoftDeleteStatus: string
     case Active = 'active';
     case Inactive = 'inactive';
 
-    public static function all()
+    /**
+     * @return array<string>
+     */
+    public static function all(): array
     {
         return [
-            SoftDeleteStatus::Active->value,
-            SoftDeleteStatus::Inactive->value,
+            self::Active->value,
+            self::Inactive->value,
         ];
     }
 }

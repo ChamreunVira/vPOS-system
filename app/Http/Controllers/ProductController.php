@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -20,7 +22,7 @@ class ProductController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'status' => ['nullable', 'in:active,inactive'],
+            'status' => ['nullable', Rule::in(SoftDeleteStatus::all())],
         ]);
         $search = trim($filters['q'] ?? '');
 
@@ -63,7 +65,8 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($data): Product {
             $product = Product::create($data);
-            $product->update(['sku' => 'PRD-'.str_pad($product->id, 6, '0', STR_PAD_LEFT)]);
+            $skuPrefix = (string) config('vpos.sku_prefix', 'PRD-');
+            $product->update(['sku' => $skuPrefix.str_pad((string) $product->id, 6, '0', STR_PAD_LEFT)]);
 
             return $product;
         });
@@ -110,7 +113,7 @@ class ProductController extends Controller
     public function updateStatus(Request $request, Product $product): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $product->update($data);
@@ -120,7 +123,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $product->update(['status' => 'inactive']);
+        $product->update(['status' => SoftDeleteStatus::Inactive->value]);
 
         return redirect()->route('products.index')->with('success', 'Product deactivated.');
     }
@@ -132,7 +135,7 @@ class ProductController extends Controller
     {
         return Category::query()
             ->where(function (Builder $query) use ($currentCategoryId): void {
-                $query->where('status', 'active');
+                $query->where('status', SoftDeleteStatus::Active->value);
 
                 if ($currentCategoryId !== null) {
                     $query->orWhereKey($currentCategoryId);
@@ -150,7 +153,7 @@ class ProductController extends Controller
     {
         return Unit::query()
             ->where(function (Builder $query) use ($currentUnitId): void {
-                $query->where('status', 'active');
+                $query->where('status', SoftDeleteStatus::Active->value);
 
                 if ($currentUnitId !== null) {
                     $query->orWhereKey($currentUnitId);

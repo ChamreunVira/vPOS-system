@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Models\ExpenseCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,8 +24,8 @@ class ExpenseCategoryController extends Controller
         ]);
 
         $status = $request->has('status')
-            ? ($request->boolean('status') ? 'active' : 'inactive')
-            : 'active';
+            ? ($request->boolean('status') ? SoftDeleteStatus::Active->value : SoftDeleteStatus::Inactive->value)
+            : SoftDeleteStatus::Active->value;
 
         ExpenseCategory::create([
             'name' => $validated['name'],
@@ -45,7 +46,7 @@ class ExpenseCategoryController extends Controller
         ]);
 
         $status = $request->has('status')
-            ? ($request->boolean('status') ? 'active' : 'inactive')
+            ? ($request->boolean('status') ? SoftDeleteStatus::Active->value : SoftDeleteStatus::Inactive->value)
             : $expenseCategory->status;
 
         $expenseCategory->update([
@@ -61,7 +62,7 @@ class ExpenseCategoryController extends Controller
     public function updateStatus(Request $request, ExpenseCategory $expenseCategory): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $expenseCategory->update($data);

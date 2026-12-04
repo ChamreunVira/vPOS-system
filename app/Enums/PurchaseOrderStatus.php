@@ -20,6 +20,19 @@ enum PurchaseOrderStatus: string
         ];
     }
 
+    /**
+     * Statuses allowed when creating a new purchase order.
+     *
+     * @return array<string>
+     */
+    public static function creatable(): array
+    {
+        return [
+            self::Pending->value,
+            self::Received->value,
+        ];
+    }
+
     public function label(): string
     {
         return match ($this) {

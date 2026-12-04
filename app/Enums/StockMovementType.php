@@ -28,6 +28,20 @@ enum StockMovementType: string
         ];
     }
 
+    /**
+     * Accepted input values for manual stock adjustments in the UI.
+     *
+     * @return array<string>
+     */
+    public static function adjustmentInputs(): array
+    {
+        return array_values(array_unique([
+            'stock_in',
+            'stock_out',
+            ...self::all(),
+        ]));
+    }
+
     public function label(): string
     {
         return match ($this) {

@@ -19,32 +19,9 @@ class OrderController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = trim($request->input('q', ''));
-        $status = $request->input('status');
-        $method = $request->input('method');
-        $date = $request->input('date');
-
-        $query = Order::query()
-            ->with(['customer', 'cashier', 'payments.paymentMethod', 'items.product'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('order_number', 'like', '%'.$search.'%')
-                        ->orWhereHas('customer', function (Builder $query) use ($search): void {
-                            $query->where('name', 'like', '%'.$search.'%')
-                                ->orWhere('phone', 'like', '%'.$search.'%');
-                        });
-                });
-            })
-            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
-            ->when($method && $method !== 'all', function (Builder $query) use ($method): void {
-                $query->whereHas('payments.paymentMethod', fn (Builder $q) => $q->where('code', $method));
-            })
-            ->when($date, function (Builder $query) use ($date): void {
-                $query->whereDate('place_at', $date);
-            })
-            ->latest('id');
-
-        $orders = $query->paginate(15)->withQueryString();
+        $orders = $this->filteredOrdersQuery($request, withItems: true)
+            ->paginate(15)
+            ->withQueryString();
 
         $paymentMethods = PaymentMethod::query()
             ->orderBy('name')
@@ -123,30 +100,7 @@ class OrderController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        $search = trim($request->input('q', ''));
-        $status = $request->input('status');
-        $method = $request->input('method');
-        $date = $request->input('date');
-
-        $query = Order::query()
-            ->with(['customer', 'cashier', 'payments.paymentMethod'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('order_number', 'like', '%'.$search.'%')
-                        ->orWhereHas('customer', function (Builder $query) use ($search): void {
-                            $query->where('name', 'like', '%'.$search.'%')
-                                ->orWhere('phone', 'like', '%'.$search.'%');
-                        });
-                });
-            })
-            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
-            ->when($method && $method !== 'all', function (Builder $query) use ($method): void {
-                $query->whereHas('payments.paymentMethod', fn (Builder $q) => $q->where('code', $method));
-            })
-            ->when($date, function (Builder $query) use ($date): void {
-                $query->whereDate('place_at', $date);
-            })
-            ->latest('id');
+        $query = $this->filteredOrdersQuery($request);
 
         $filename = 'orders-export-'.now()->format('Y-m-d').'.csv';
         $headers = [
@@ -181,5 +135,39 @@ class OrderController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * @return Builder<Order>
+     */
+    private function filteredOrdersQuery(Request $request, bool $withItems = false): Builder
+    {
+        $search = trim((string) $request->input('q', ''));
+        $status = $request->input('status');
+        $method = $request->input('method');
+        $date = $request->input('date');
+
+        $relations = ['customer', 'cashier', 'payments.paymentMethod'];
+        if ($withItems) {
+            $relations[] = 'items.product';
+        }
+
+        return Order::query()
+            ->with($relations)
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('order_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('customer', function (Builder $query) use ($search): void {
+                            $query->where('name', 'like', '%'.$search.'%')
+                                ->orWhere('phone', 'like', '%'.$search.'%');
+                        });
+                });
+            })
+            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
+            ->when($method && $method !== 'all', function (Builder $query) use ($method): void {
+                $query->whereHas('payments.paymentMethod', fn (Builder $q) => $q->where('code', $method));
+            })
+            ->when($date, fn (Builder $query) => $query->whereDate('place_at', $date))
+            ->latest('id');
     }
 }

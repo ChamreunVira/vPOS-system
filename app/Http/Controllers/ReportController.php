@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Product;
@@ -9,6 +10,7 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -94,7 +96,7 @@ class ReportController extends Controller
      */
     protected function resolveDateRange(Request $request): array
     {
-        $range = $request->input('range', '7d');
+        $range = $request->input('range', config('vpos.default_report_range', '7d'));
         $now = now();
 
         if ($request->filled('from') && $request->filled('to')) {
@@ -121,13 +123,7 @@ class ReportController extends Controller
      */
     protected function buildSalesReport(Carbon $from, Carbon $to): array
     {
-        $orders = Order::query()
-            ->where(function (Builder $query) use ($from, $to): void {
-                $query->whereBetween('place_at', [$from, $to])
-                    ->orWhere(fn (Builder $q) => $q->whereNull('place_at')->whereBetween('created_at', [$from, $to]));
-            })
-            ->whereNotIn('status', ['cancelled'])
-            ->get();
+        $orders = $this->ordersInRange($from, $to)->get();
 
         $period = CarbonPeriod::create($from->toDateString(), $to->toDateString());
         $sales = [];
@@ -140,15 +136,11 @@ class ReportController extends Controller
                 return $orderDate === $dateString;
             });
 
-            $ordersCount = $dayOrders->count();
-            $netSales = (float) $dayOrders->sum('total');
-            $discounts = (float) $dayOrders->sum('discount_amount');
-
             $sales[] = [
                 $date->format('M j'),
-                $ordersCount,
-                $netSales,
-                $discounts,
+                $dayOrders->count(),
+                (float) $dayOrders->sum('total'),
+                (float) $dayOrders->sum('discount_amount'),
             ];
         }
 
@@ -160,13 +152,8 @@ class ReportController extends Controller
      */
     protected function buildRevenueReport(Carbon $from, Carbon $to): array
     {
-        $orders = Order::query()
+        $orders = $this->ordersInRange($from, $to)
             ->with(['items.product'])
-            ->where(function (Builder $query) use ($from, $to): void {
-                $query->whereBetween('place_at', [$from, $to])
-                    ->orWhere(fn (Builder $q) => $q->whereNull('place_at')->whereBetween('created_at', [$from, $to]));
-            })
-            ->whereNotIn('status', ['cancelled'])
             ->get();
 
         $diffInDays = $from->diffInDays($to) + 1;
@@ -189,15 +176,7 @@ class ReportController extends Controller
                     return $orderDate && $orderDate->betweenIncluded($currentStart, $currentEnd);
                 });
 
-                $rev = (float) $weekOrders->sum('total');
-                $cost = 0.0;
-                foreach ($weekOrders as $order) {
-                    foreach ($order->items as $item) {
-                        $unitCost = (float) ($item->unit_cost > 0 ? $item->unit_cost : ($item->product?->cost ?? 0));
-                        $cost += (float) $item->quantity * $unitCost;
-                    }
-                }
-                $profit = $rev - $cost;
+                [$rev, $cost, $profit] = $this->summarizeOrdersRevenue($weekOrders);
 
                 $revenue[] = [
                     'Week '.$weekNumber.' ('.$currentStart->format('M j').' - '.$currentEnd->format('M j').')',
@@ -225,15 +204,7 @@ class ReportController extends Controller
                 return $orderDate === $dateString;
             });
 
-            $rev = (float) $dayOrders->sum('total');
-            $cost = 0.0;
-            foreach ($dayOrders as $order) {
-                foreach ($order->items as $item) {
-                    $unitCost = (float) ($item->unit_cost > 0 ? $item->unit_cost : ($item->product?->cost ?? 0));
-                    $cost += (float) $item->quantity * $unitCost;
-                }
-            }
-            $profit = $rev - $cost;
+            [$rev, $cost, $profit] = $this->summarizeOrdersRevenue($dayOrders);
 
             $revenue[] = [
                 $date->format('M j'),
@@ -247,21 +218,46 @@ class ReportController extends Controller
     }
 
     /**
+     * @return Builder<Order>
+     */
+    private function ordersInRange(Carbon $from, Carbon $to): Builder
+    {
+        return Order::query()
+            ->where(function (Builder $query) use ($from, $to): void {
+                $query->whereBetween('place_at', [$from, $to])
+                    ->orWhere(fn (Builder $q) => $q->whereNull('place_at')->whereBetween('created_at', [$from, $to]));
+            })
+            ->whereNotIn('status', [OrderStatus::Cancelled->value]);
+    }
+
+    /**
+     * @param  Collection<int, Order>  $orders
+     * @return array{0: float, 1: float, 2: float}
+     */
+    private function summarizeOrdersRevenue(Collection $orders): array
+    {
+        $revenue = (float) $orders->sum('total');
+        $cost = 0.0;
+
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                $unitCost = (float) ($item->unit_cost > 0 ? $item->unit_cost : ($item->product?->cost ?? 0));
+                $cost += (float) $item->quantity * $unitCost;
+            }
+        }
+
+        return [$revenue, $cost, $revenue - $cost];
+    }
+
+    /**
      * @return array<int, array{0: string, 1: float}>
      */
     protected function buildExpensesReport(Carbon $from, Carbon $to): array
     {
         $expenseCategories = Expense::query()
             ->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
-            ->where(function (Builder $query) use ($from, $to): void {
-                $query->whereBetween('expenses.expense_date', [
-                    $from->copy()->startOfDay()->toDateTimeString(),
-                    $to->copy()->endOfDay()->toDateTimeString(),
-                ])->orWhere(function (Builder $sub) use ($from, $to): void {
-                    $sub->whereDate('expenses.expense_date', '>=', $from->toDateString())
-                        ->whereDate('expenses.expense_date', '<=', $to->toDateString());
-                });
-            })
+            ->whereDate('expenses.expense_date', '>=', $from->toDateString())
+            ->whereDate('expenses.expense_date', '<=', $to->toDateString())
             ->selectRaw('expense_categories.name as category, SUM(expenses.amount) as total')
             ->groupBy('expense_categories.name')
             ->orderByDesc('total')

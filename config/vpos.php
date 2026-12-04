@@ -11,4 +11,15 @@ return [
     'vat_rate' => (float) env('VPOS_VAT_RATE', 10),            // percent
     'discount_options' => [0, 5, 10, 15],
     'payment_methods' => ['cash', 'khqr', 'card'],
+    'payment_method_labels' => [
+        'cash' => 'Cash',
+        'khqr' => 'KHQR',
+        'card' => 'Card',
+    ],
+    'currencies' => ['USD', 'KHR'],
+    'receipt_papers' => ['58mm', '80mm'],
+    'locales' => ['en', 'km'],
+    'sku_prefix' => 'PRD-',
+    'default_unit' => 'pc',
+    'default_report_range' => '7d',
 ];

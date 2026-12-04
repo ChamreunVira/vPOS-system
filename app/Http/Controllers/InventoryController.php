@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Inventory\AdjustStockAction;
+use App\Enums\StockMovementType;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -19,30 +21,13 @@ class InventoryController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = trim($request->input('q', ''));
-        $categoryId = $request->filled('category_id') ? $request->integer('category_id') : null;
-        $stockStatus = $request->input('stock_status');
-
-        $products = Product::query()
-            ->with(['category', 'unit'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('sku', 'like', '%'.$search.'%')
-                        ->orWhere('barcode', 'like', '%'.$search.'%');
-                });
-            })
-            ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
-            ->when($stockStatus === 'low_stock', fn (Builder $query) => $query->lowStock())
-            ->when($stockStatus === 'out_of_stock', fn (Builder $query) => $query->outOfStock())
-            ->when($stockStatus === 'in_stock', fn (Builder $query) => $query->inStock())
-            ->orderBy('name')
+        $products = $this->filteredProductsQuery($request)
             ->paginate(15, ['*'], 'products_page')
             ->withQueryString();
 
         $movementProductId = $request->filled('movement_product_id') ? $request->integer('movement_product_id') : null;
         $movementType = $request->input('movement_type');
-        $movementSearch = trim($request->input('movement_q', ''));
+        $movementSearch = trim((string) $request->input('movement_q', ''));
 
         $movements = StockMovement::query()
             ->with(['product.unit', 'user'])
@@ -80,13 +65,15 @@ class InventoryController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'sku', 'stock', 'unit_id']);
 
+        $defaultUnit = (string) config('vpos.default_unit', 'pc');
+
         $productLookup = $allProducts->mapWithKeys(fn (Product $p) => [
             $p->id => [
                 'id' => $p->id,
                 'name' => $p->name,
                 'sku' => $p->sku,
                 'stock' => (float) $p->stock,
-                'unit' => $p->unit?->abbreviation ?? $p->unit?->name ?? 'pc',
+                'unit' => $p->unit?->abbreviation ?? $p->unit?->name ?? $defaultUnit,
             ],
         ])->all();
 
@@ -118,7 +105,7 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
-            'type' => ['required', 'string', 'in:stock_in,stock_out,adjustment,in,out,purchase,sale,return,damage'],
+            'type' => ['required', 'string', Rule::in(StockMovementType::adjustmentInputs())],
             'quantity' => ['required', 'numeric', 'min:0'],
             'adjustment_mode' => ['nullable', 'string', 'in:count,delta'],
             'reason' => ['nullable', 'string', 'max:255'],
@@ -146,24 +133,7 @@ class InventoryController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        $search = trim($request->input('q', ''));
-        $categoryId = $request->filled('category_id') ? $request->integer('category_id') : null;
-        $stockStatus = $request->input('stock_status');
-
-        $query = Product::query()
-            ->with(['category', 'unit'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('sku', 'like', '%'.$search.'%')
-                        ->orWhere('barcode', 'like', '%'.$search.'%');
-                });
-            })
-            ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
-            ->when($stockStatus === 'low_stock', fn (Builder $query) => $query->lowStock())
-            ->when($stockStatus === 'out_of_stock', fn (Builder $query) => $query->outOfStock())
-            ->when($stockStatus === 'in_stock', fn (Builder $query) => $query->inStock())
-            ->orderBy('name');
+        $query = $this->filteredProductsQuery($request);
 
         $filename = 'inventory-stock-report-'.now()->format('Y-m-d').'.csv';
         $headers = [
@@ -210,5 +180,30 @@ class InventoryController extends Controller
             'tab' => 'movements',
             'movement_product_id' => $product->id,
         ]);
+    }
+
+    /**
+     * @return Builder<Product>
+     */
+    private function filteredProductsQuery(Request $request): Builder
+    {
+        $search = trim((string) $request->input('q', ''));
+        $categoryId = $request->filled('category_id') ? $request->integer('category_id') : null;
+        $stockStatus = $request->input('stock_status');
+
+        return Product::query()
+            ->with(['category', 'unit'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('sku', 'like', '%'.$search.'%')
+                        ->orWhere('barcode', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
+            ->when($stockStatus === 'low_stock', fn (Builder $query) => $query->lowStock())
+            ->when($stockStatus === 'out_of_stock', fn (Builder $query) => $query->outOfStock())
+            ->when($stockStatus === 'in_stock', fn (Builder $query) => $query->inStock())
+            ->orderBy('name');
     }
 }

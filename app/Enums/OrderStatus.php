@@ -24,6 +24,19 @@ enum OrderStatus: string
         ];
     }
 
+    /**
+     * Statuses that count toward realized sales and revenue metrics.
+     *
+     * @return array<string>
+     */
+    public static function revenueStatuses(): array
+    {
+        return [
+            self::Completed->value,
+            self::PartiallyRefunded->value,
+        ];
+    }
+
     public function label(): string
     {
         return match ($this) {

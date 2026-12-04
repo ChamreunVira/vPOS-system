@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -33,16 +33,12 @@ class EmployeeController extends Controller
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:255'],
-            'email' => ['required', 'lowercase', 'max:255', 'email', Rule::unique(User::class)],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role_id' => ['required', 'exists:roles,id'],
-            'status' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validate($this->rules());
+        $status = $request->boolean('status')
+            ? SoftDeleteStatus::Active->value
+            : SoftDeleteStatus::Inactive->value;
 
-        User::create([...$data, 'status' => $request->boolean('status') ? 'active' : 'inactive']);
+        User::create([...$data, 'status' => $status]);
 
         return redirect()->route('employees.index')->with('success', 'Employee created.');
     }
@@ -56,22 +52,17 @@ class EmployeeController extends Controller
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:255'],
-            'email' => ['required', 'lowercase', 'max:255', 'email', Rule::unique(User::class)->ignore($employee)],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
-            'role_id' => ['required', 'exists:roles,id'],
-            'status' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validate($this->rules($employee));
 
         if (blank($data['password'] ?? null)) {
             unset($data['password']);
         }
 
-        $status = $request->boolean('status') ? 'active' : 'inactive';
+        $status = $request->boolean('status')
+            ? SoftDeleteStatus::Active->value
+            : SoftDeleteStatus::Inactive->value;
 
-        if (Auth::user()?->is($employee) && $status === 'inactive') {
+        if ($request->user()?->is($employee) && $status === SoftDeleteStatus::Inactive->value) {
             throw ValidationException::withMessages([
                 'status' => 'You cannot deactivate your own account.',
             ]);
@@ -85,10 +76,10 @@ class EmployeeController extends Controller
     public function updateStatus(Request $request, User $employee): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['required', Rule::in(SoftDeleteStatus::all())],
         ]);
 
-        if (Auth::user()?->is($employee) && $data['status'] === 'inactive') {
+        if ($request->user()?->is($employee) && $data['status'] === SoftDeleteStatus::Inactive->value) {
             throw ValidationException::withMessages([
                 'employee' => 'You cannot deactivate your own account.',
             ]);
@@ -99,16 +90,31 @@ class EmployeeController extends Controller
         return back()->with('success', 'Employee status updated.');
     }
 
-    public function destroy(User $employee): RedirectResponse
+    public function destroy(Request $request, User $employee): RedirectResponse
     {
-        if (Auth::user()?->is($employee)) {
+        if ($request->user()?->is($employee)) {
             throw ValidationException::withMessages([
                 'employee' => 'You cannot deactivate your own account.',
             ]);
         }
 
-        $employee->update(['status' => 'inactive']);
+        $employee->update(['status' => SoftDeleteStatus::Inactive->value]);
 
         return redirect()->route('employees.index')->with('success', 'Employee deactivated. Their sales history has been kept.');
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function rules(?User $employee = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => ['required', 'lowercase', 'max:255', 'email', Rule::unique(User::class)->ignore($employee)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'password' => [$employee === null ? 'required' : 'nullable', 'confirmed', Rules\Password::defaults()],
+            'role_id' => ['required', 'exists:roles,id'],
+            'status' => ['nullable', 'boolean'],
+        ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Orders\CreatePosOrderAction;
+use App\Enums\SoftDeleteStatus;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\Customer;
 use App\Models\Product;
@@ -18,12 +19,12 @@ class PosController extends Controller
     {
         $products = Product::query()
             ->with(['category', 'unit'])
-            ->where('status', 'active')
+            ->where('status', SoftDeleteStatus::Active->value)
             ->orderBy('name')
             ->get();
 
         $customers = Customer::query()
-            ->where('status', 'active')
+            ->where('status', SoftDeleteStatus::Active->value)
             ->orderBy('name')
             ->get(['id', 'name']);
 

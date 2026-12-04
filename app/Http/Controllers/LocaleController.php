@@ -11,7 +11,7 @@ class LocaleController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'locale' => ['required', 'string', Rule::in(['en', 'km'])],
+            'locale' => ['required', 'string', Rule::in(config('vpos.locales', ['en', 'km']))],
         ]);
 
         $request->session()->put('locale', $validated['locale']);

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SoftDeleteStatus;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -71,10 +71,10 @@ class ExpenseController extends Controller
         $categoryItems = $categoryQuery->get();
 
         $totalCategories = ExpenseCategory::count();
-        $activeCategoriesCount = ExpenseCategory::where('status', 'active')->count();
+        $activeCategoriesCount = ExpenseCategory::where('status', SoftDeleteStatus::Active->value)->count();
 
         // 4. Form dropdown lookups
-        $categories = ExpenseCategory::where('status', 'active')
+        $categories = ExpenseCategory::where('status', SoftDeleteStatus::Active->value)
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
@@ -97,17 +97,11 @@ class ExpenseController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'expense_category_id' => ['required', 'integer', 'exists:expense_categories,id'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'expense_date' => ['required', 'date', 'before_or_equal:today'],
-            'description' => ['nullable', 'string', 'max:500'],
-            'payment_method_id' => ['nullable', 'integer', 'exists:payment_methods,id'],
-        ]);
+        $validated = $this->validatedData($request);
 
         Expense::create([
             ...$validated,
-            'created_by' => Auth::id(),
+            'created_by' => $request->user()?->id,
         ]);
 
         return redirect()->route('expenses.index')
@@ -116,18 +110,24 @@ class ExpenseController extends Controller
 
     public function update(Request $request, Expense $expense): RedirectResponse
     {
-        $validated = $request->validate([
+        $expense->update($this->validatedData($request));
+
+        return redirect()->route('expenses.index')
+            ->with('success', 'Expense updated successfully.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
             'expense_category_id' => ['required', 'integer', 'exists:expense_categories,id'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'expense_date' => ['required', 'date', 'before_or_equal:today'],
             'description' => ['nullable', 'string', 'max:500'],
             'payment_method_id' => ['nullable', 'integer', 'exists:payment_methods,id'],
         ]);
-
-        $expense->update($validated);
-
-        return redirect()->route('expenses.index')
-            ->with('success', 'Expense updated successfully.');
     }
 
     public function destroy(Expense $expense): RedirectResponse
@@ -140,7 +140,7 @@ class ExpenseController extends Controller
 
     public function export(): StreamedResponse
     {
-        $filename = 'expenses-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'expenses-'.now()->format('Y-m-d').'.csv';
 
         return response()->streamDownload(function (): void {
             $handle = fopen('php://output', 'w');

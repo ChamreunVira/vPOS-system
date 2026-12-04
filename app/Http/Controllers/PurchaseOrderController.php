@@ -7,12 +7,15 @@ use App\Actions\Purchases\CreatePurchaseOrderAction;
 use App\Actions\Purchases\ReceivePurchaseOrderAction;
 use App\Actions\Purchases\UpdatePurchaseOrderAction;
 use App\Enums\PurchaseOrderStatus;
+use App\Enums\SoftDeleteStatus;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,29 +26,9 @@ class PurchaseOrderController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = trim((string) $request->input('q', ''));
-        $status = $request->input('status');
-        $supplierId = $request->filled('supplier_id') ? $request->integer('supplier_id') : null;
-        $date = $request->input('date');
-
-        $query = PurchaseOrder::query()
-            ->with(['supplier', 'creator', 'items.product'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('purchase_number', 'like', "%{$search}%")
-                        ->orWhere('notes', 'like', "%{$search}%")
-                        ->orWhereHas('supplier', function (Builder $q) use ($search): void {
-                            $q->where('name', 'like', "%{$search}%");
-                        });
-                });
-            })
-            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
-            ->when($supplierId !== null, fn (Builder $query) => $query->where('supplier_id', $supplierId))
-            ->when($date, fn (Builder $query) => $query->whereDate('ordered_at', $date))
-            ->latest('ordered_at')
-            ->latest('id');
-
-        $purchases = $query->paginate(15)->withQueryString();
+        $purchases = $this->filteredPurchasesQuery($request)
+            ->paginate(15)
+            ->withQueryString();
 
         $suppliers = Supplier::query()->orderBy('name')->pluck('name', 'id')->all();
 
@@ -69,31 +52,7 @@ class PurchaseOrderController extends Controller
      */
     public function create(): View
     {
-        $suppliers = Supplier::query()->where('status', 'active')->orderBy('name')->get();
-        $products = Product::query()
-            ->with('unit')
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
-
-        $productsLookup = $products->mapWithKeys(fn (Product $p) => [
-            $p->id => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'sku' => $p->sku,
-                'cost' => (float) $p->cost,
-                'stock' => (float) $p->stock,
-                'unit_id' => $p->unit_id,
-                'unit' => $p->unit?->abbreviation ?? $p->unit?->name ?? 'pc',
-            ],
-        ])->all();
-
-        return view('purchases.form', [
-            'purchase' => null,
-            'suppliers' => $suppliers,
-            'products' => $products,
-            'productsLookup' => $productsLookup,
-        ]);
+        return view('purchases.form', $this->formViewData());
     }
 
     /**
@@ -104,7 +63,7 @@ class PurchaseOrderController extends Controller
         $validated = $request->validate([
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'ordered_at' => ['nullable', 'date'],
-            'status' => ['nullable', 'string', 'in:pending,received'],
+            'status' => ['nullable', 'string', Rule::in(PurchaseOrderStatus::creatable())],
             'update_cost' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
@@ -157,31 +116,7 @@ class PurchaseOrderController extends Controller
 
         $purchase->loadMissing(['items.product.unit', 'supplier']);
 
-        $suppliers = Supplier::query()->where('status', 'active')->orderBy('name')->get();
-        $products = Product::query()
-            ->with('unit')
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
-
-        $productsLookup = $products->mapWithKeys(fn (Product $p) => [
-            $p->id => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'sku' => $p->sku,
-                'cost' => (float) $p->cost,
-                'stock' => (float) $p->stock,
-                'unit_id' => $p->unit_id,
-                'unit' => $p->unit?->abbreviation ?? $p->unit?->name ?? 'pc',
-            ],
-        ])->all();
-
-        return view('purchases.form', [
-            'purchase' => $purchase,
-            'suppliers' => $suppliers,
-            'products' => $products,
-            'productsLookup' => $productsLookup,
-        ]);
+        return view('purchases.form', $this->formViewData($purchase));
     }
 
     /**
@@ -240,7 +175,7 @@ class PurchaseOrderController extends Controller
         ReceivePurchaseOrderAction $receivePurchaseOrder
     ): RedirectResponse {
         $updateCost = $request->has('update_cost') ? $request->boolean('update_cost') : true;
-        $purchaseOrder = $receivePurchaseOrder->execute($purchase, auth()->user(), $updateCost);
+        $purchaseOrder = $receivePurchaseOrder->execute($purchase, $request->user(), $updateCost);
 
         return redirect()->route('purchases.show', $purchaseOrder)
             ->with('success', "Purchase order {$purchaseOrder->purchase_number} received. Products have been stocked into inventory.");
@@ -262,27 +197,7 @@ class PurchaseOrderController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        $search = trim((string) $request->input('q', ''));
-        $status = $request->input('status');
-        $supplierId = $request->filled('supplier_id') ? $request->integer('supplier_id') : null;
-        $date = $request->input('date');
-
-        $query = PurchaseOrder::query()
-            ->with(['supplier', 'creator', 'items.product'])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('purchase_number', 'like', "%{$search}%")
-                        ->orWhere('notes', 'like', "%{$search}%")
-                        ->orWhereHas('supplier', function (Builder $q) use ($search): void {
-                            $q->where('name', 'like', "%{$search}%");
-                        });
-                });
-            })
-            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
-            ->when($supplierId !== null, fn (Builder $query) => $query->where('supplier_id', $supplierId))
-            ->when($date, fn (Builder $query) => $query->whereDate('ordered_at', $date))
-            ->latest('ordered_at')
-            ->latest('id');
+        $query = $this->filteredPurchasesQuery($request);
 
         $filename = 'purchases-export-'.now()->format('Y-m-d').'.csv';
         $headers = [
@@ -325,5 +240,71 @@ class PurchaseOrderController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * @return Builder<PurchaseOrder>
+     */
+    private function filteredPurchasesQuery(Request $request): Builder
+    {
+        $search = trim((string) $request->input('q', ''));
+        $status = $request->input('status');
+        $supplierId = $request->filled('supplier_id') ? $request->integer('supplier_id') : null;
+        $date = $request->input('date');
+
+        return PurchaseOrder::query()
+            ->with(['supplier', 'creator', 'items.product'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('purchase_number', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
+                        ->orWhereHas('supplier', function (Builder $q) use ($search): void {
+                            $q->where('name', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($status && $status !== 'all', fn (Builder $query) => $query->where('status', $status))
+            ->when($supplierId !== null, fn (Builder $query) => $query->where('supplier_id', $supplierId))
+            ->when($date, fn (Builder $query) => $query->whereDate('ordered_at', $date))
+            ->latest('ordered_at')
+            ->latest('id');
+    }
+
+    /**
+     * @return array{purchase: ?PurchaseOrder, suppliers: Collection<int, Supplier>, products: Collection<int, Product>, productsLookup: array<int, array<string, mixed>>}
+     */
+    private function formViewData(?PurchaseOrder $purchase = null): array
+    {
+        $suppliers = Supplier::query()
+            ->where('status', SoftDeleteStatus::Active->value)
+            ->orderBy('name')
+            ->get();
+
+        $products = Product::query()
+            ->with('unit')
+            ->where('status', SoftDeleteStatus::Active->value)
+            ->orderBy('name')
+            ->get();
+
+        $defaultUnit = (string) config('vpos.default_unit', 'pc');
+
+        $productsLookup = $products->mapWithKeys(fn (Product $p) => [
+            $p->id => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
+                'cost' => (float) $p->cost,
+                'stock' => (float) $p->stock,
+                'unit_id' => $p->unit_id,
+                'unit' => $p->unit?->abbreviation ?? $p->unit?->name ?? $defaultUnit,
+            ],
+        ])->all();
+
+        return [
+            'purchase' => $purchase,
+            'suppliers' => $suppliers,
+            'products' => $products,
+            'productsLookup' => $productsLookup,
+        ];
     }
 }

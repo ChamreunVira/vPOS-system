@@ -7,6 +7,7 @@ use App\Models\Unit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UnitController extends Controller
 {
@@ -23,25 +24,25 @@ class UnitController extends Controller
 
         Unit::create($data);
 
-        return redirect()->route('units.index')->with('status', 'Unit created.');
+        return redirect()->route('units.index')->with('success', 'Unit created.');
     }
 
     public function update(Request $request, Unit $unit): RedirectResponse
     {
         $unit->update($this->validatedData($request));
 
-        return redirect()->route('units.index')->with('status', 'Unit updated.');
+        return redirect()->route('units.index')->with('success', 'Unit updated.');
     }
 
     public function updateStatus(Request $request, Unit $unit): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'string', 'in:'.implode(',', SoftDeleteStatus::all())],
+            'status' => ['required', 'string', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $unit->update($data);
 
-        return back()->with('status', 'Unit status updated.');
+        return back()->with('success', 'Unit status updated.');
     }
 
     /**
@@ -54,7 +55,7 @@ class UnitController extends Controller
             'abbreviation' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', 'max:255'],
             'allow_decimal' => ['required', 'boolean'],
-            'status' => ['required', 'string', 'in:'.implode(',', SoftDeleteStatus::all())],
+            'status' => ['required', 'string', Rule::in(SoftDeleteStatus::all())],
         ]);
 
         $data['allow_decimal'] = $request->boolean('allow_decimal');
