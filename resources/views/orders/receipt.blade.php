@@ -77,7 +77,7 @@
                 @foreach ($order->items as $item)
                     <tr>
                         <td>{{ $item->product?->name }}</td>
-                        <td class="right">{{ $item->quantity }}</td>
+                        <td class="right"><x-ui.quantity :value="$item->quantity" /></td>
                         <td class="right">${{ number_format((float) $item->unit_price, 2) }}</td>
                         <td class="right">${{ number_format((float) $item->line_total, 2) }}</td>
                     </tr>

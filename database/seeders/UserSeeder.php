@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Chamreun Vira',
                 'password' => Hash::make('Vira168168'),
-                'role' => 'admin',
+                'role_id' => 1,
             ]
         );
     }

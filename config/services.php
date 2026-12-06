@@ -41,4 +41,13 @@ return [
         'language' => env('TESSERACT_LANGUAGE', 'eng'),
     ],
 
+    'bakong' => [
+        'account_id' => env('BAKONG_ACCOUNT_ID'),
+        'merchant_name' => env('BAKONG_MERCHANT_NAME'),
+        'mobile_number' => env('BAKONG_MOBILE_NUMBER'),
+        'merchant_city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),
+        'token' => env('BAKONG_TOKEN'),
+        'base_url' => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
+    ],
+
 ];

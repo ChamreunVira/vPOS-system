@@ -76,7 +76,7 @@
                     </tr>
                 @endforelse
             </x-ui.table>
-            <div class="border-t border-line px-5 py-3">{{ $suppliers->links() }}</div>
+            <div class="border-t border-line px-5 py-3">{{ $suppliers->onEachSide(1)->links() }}</div>
         </x-ui.card>
 
         <x-ui.modal name="supplier-form" title="Supplier" description="Name it the way your staff say it out loud.">

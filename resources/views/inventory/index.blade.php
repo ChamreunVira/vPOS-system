@@ -33,6 +33,9 @@
         currentStock() {
             return (this.form.product_id && this.products[this.form.product_id]) ? this.products[this.form.product_id].stock : 0;
         },
+        formatQuantity(value) {
+            return (Number(value) || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
+        },
         productUnit() {
             return (this.form.product_id && this.products[this.form.product_id]) ? this.products[this.form.product_id].unit : 'pc';
         },
@@ -136,10 +139,10 @@
                                     <td class="font-money text-neutral-600">{{ $product->sku }}</td>
                                     <td>{{ $product->category?->name ?? '—' }}</td>
                                     <td class="text-right font-money font-semibold">
-                                        {{ $product->stock }} <span class="text-xs font-normal text-neutral-500">{{ $product->unit?->abbreviation ?? $product->unit?->name ?? 'pc' }}</span>
+                                        <x-ui.quantity :value="$product->stock" /> <span class="text-xs font-normal text-neutral-500">{{ $product->unit?->abbreviation ?? $product->unit?->name ?? 'pc' }}</span>
                                     </td>
                                     <td class="text-right font-money text-neutral-600">
-                                        {{ $product->min_stock }} <span class="text-xs font-normal text-neutral-500">{{ $product->unit?->abbreviation ?? $product->unit?->name ?? 'pc' }}</span>
+                                        <x-ui.quantity :value="$product->min_stock" /> <span class="text-xs font-normal text-neutral-500">{{ $product->unit?->abbreviation ?? $product->unit?->name ?? 'pc' }}</span>
                                     </td>
                                     <td class="text-right text-neutral-600"><x-ui.money :amount="$product->cost" /></td>
                                     <td class="text-right font-money"><x-ui.money :amount="$product->cost * $product->stock" /></td>
@@ -161,7 +164,7 @@
                                 </tr>
                             @endforelse
                         </x-ui.table>
-                        <div class="border-t border-line px-5 py-3">{{ $products->links() }}</div>
+                        <div class="border-t border-line px-5 py-3">{{ $products->onEachSide(1)->links() }}</div>
                     </x-ui.card>
                 </x-ui.tab-panel>
 
@@ -196,18 +199,23 @@
                                 <tr>
                                     <td class="whitespace-nowrap text-neutral-600">{{ $movement->created_at?->format('M j, Y g:i A') ?? '—' }}</td>
                                     <td>
-                                        <div class="font-medium text-neutral-900">{{ $movement->product?->name ?? 'Unknown product' }}</div>
-                                        @if ($movement->note)
-                                            <p class="text-xs text-neutral-500 font-normal">{{ $movement->note }}</p>
-                                        @endif
+                                        <div class="flex items-center gap-3">
+                                            <x-ui.product-thumb :product="$movement->product ?? ['name' => 'Unknown product']" size="sm" />
+                                            <div class="min-w-0">
+                                                <div class="font-medium text-neutral-900">{{ $movement->product?->name ?? 'Unknown product' }}</div>
+                                                @if ($movement->note)
+                                                    <p class="text-xs text-neutral-500 font-normal">{{ $movement->note }}</p>
+                                                @endif
+                                            </div>
+                                        </div>
                                     </td>
                                     <td><x-ui.status :status="$movement->type" /></td>
                                     <td class="font-mono text-xs text-neutral-600">{{ $movement->reference ?? '—' }}</td>
                                     <td>{{ $movement->user?->name ?? 'System' }}</td>
                                     <td class="text-right font-money font-medium {{ $movement->quantity > 0 ? 'text-emerald-700' : ($movement->quantity < 0 ? 'text-red-700' : 'text-neutral-500') }}">
-                                        {{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}
+                                        {{ $movement->quantity > 0 ? '+' : '' }}<x-ui.quantity :value="$movement->quantity" />
                                     </td>
-                                    <td class="text-right font-money font-semibold">{{ $movement->balance }}</td>
+                                    <td class="text-right font-money font-semibold"><x-ui.quantity :value="$movement->balance" /></td>
                                 </tr>
                             @empty
                                 <tr>
@@ -217,7 +225,7 @@
                                 </tr>
                             @endforelse
                         </x-ui.table>
-                        <div class="border-t border-line px-5 py-3">{{ $movements->links() }}</div>
+                        <div class="border-t border-line px-5 py-3">{{ $movements->onEachSide(1)->links() }}</div>
                     </x-ui.card>
                 </x-ui.tab-panel>
             </x-ui.tabs>
@@ -231,7 +239,7 @@
                 <div x-show="form.product_id" class="rounded-lg bg-neutral-50 p-3 text-sm flex items-center justify-between border border-line">
                     <span class="text-neutral-600">Current stock:</span>
                     <span class="font-semibold text-neutral-900">
-                        <span x-text="currentStock()"></span>
+                        <span x-text="formatQuantity(currentStock())"></span>
                         <span x-text="productUnit()" class="text-xs font-normal text-neutral-500"></span>
                     </span>
                 </div>

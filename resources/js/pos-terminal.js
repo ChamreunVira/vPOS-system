@@ -35,6 +35,16 @@ export default ({ products, config }) => ({
     countdownText: "",
     countdownTimer: null,
 
+    khqrOpen: false,
+    khqrData: null,
+    khqrCountdown: "05:00",
+    khqrProgress: 100,
+    khqrExpired: false,
+    khqrChecking: false,
+    khqrError: "",
+    khqrPollTimer: null,
+    khqrCountdownTimer: null,
+
     cart: [],
     heldSales: [],
     recentlyAddedId: null,
@@ -103,13 +113,18 @@ export default ({ products, config }) => ({
         if (event.key === "Escape") {
             if (this.mobileModalOpen) this.closeDialog("mobileModalOpen");
             else if (this.scannerOpen) this.stopBarcodeScanner();
+            else if (this.khqrOpen) this.closeKhqrModal();
             else if (this.paymentOpen) this.closeDialog("paymentOpen");
             else if (this.receiptOpen) this.closeDialog("receiptOpen");
             return;
         }
 
         if (
-            (this.mobileModalOpen || this.scannerOpen || this.paymentOpen || this.receiptOpen) &&
+            (this.mobileModalOpen ||
+                this.scannerOpen ||
+                this.khqrOpen ||
+                this.paymentOpen ||
+                this.receiptOpen) &&
             event.key !== "F10"
         ) {
             return;
@@ -120,13 +135,13 @@ export default ({ products, config }) => ({
             this.$refs.barcode?.focus();
         } else if (event.key === "F4") {
             event.preventDefault();
-            this.selectPaymentMethod("cash");
+            this.openPayment("cash");
         } else if (event.key === "F8") {
             event.preventDefault();
-            this.selectPaymentMethod("khqr");
+            this.quickPayment("khqr");
         } else if (event.key === "F9") {
             event.preventDefault();
-            this.selectPaymentMethod("card");
+            this.openPayment("card");
         } else if (event.key === "F10") {
             event.preventDefault();
             this.completeSale();
@@ -143,6 +158,19 @@ export default ({ products, config }) => ({
             });
         }
     },
+    quickPayment(method) {
+        if (!this.cart.length || this.completing) return;
+
+        if (method === "khqr") {
+            this.method = method;
+            this.received = "";
+            this.checkoutError = "";
+            this.completeSale();
+            return;
+        }
+
+        this.openPayment(method);
+    },
     rememberModalTrigger() {
         this.modalTrigger = document.activeElement;
     },
@@ -158,8 +186,10 @@ export default ({ products, config }) => ({
             event.currentTarget.querySelectorAll(
                 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
             ),
-        ).filter((element) => !element.closest('[x-cloak]'));
-        const visibleFocusable = focusable.filter((element) => element.getClientRects().length > 0);
+        ).filter((element) => !element.closest("[x-cloak]"));
+        const visibleFocusable = focusable.filter(
+            (element) => element.getClientRects().length > 0,
+        );
 
         if (!visibleFocusable.length) return;
 
@@ -184,6 +214,11 @@ export default ({ products, config }) => ({
     },
 
     // ---------- formatting ----------
+    formatQuantity(value) {
+        return (Number(value) || 0).toLocaleString("en-US", {
+            maximumFractionDigits: 4,
+        });
+    },
     usd(value) {
         return (
             "$" +
@@ -219,7 +254,9 @@ export default ({ products, config }) => ({
             const matches =
                 !term ||
                 [product.name, product.sku, product.barcode].some((value) =>
-                    String(value ?? "").toLowerCase().includes(term),
+                    String(value ?? "")
+                        .toLowerCase()
+                        .includes(term),
                 );
             return product.status === "active" && inCategory && matches;
         });
@@ -308,8 +345,12 @@ export default ({ products, config }) => ({
         const cleanCode = String(code).trim().toLowerCase();
         const product = this.products.find(
             (item) =>
-                String(item.barcode ?? "").trim().toLowerCase() === cleanCode ||
-                String(item.sku ?? "").trim().toLowerCase() === cleanCode ||
+                String(item.barcode ?? "")
+                    .trim()
+                    .toLowerCase() === cleanCode ||
+                String(item.sku ?? "")
+                    .trim()
+                    .toLowerCase() === cleanCode ||
                 String(item.id) === cleanCode,
         );
         if (product) {
@@ -342,7 +383,10 @@ export default ({ products, config }) => ({
                     facingMode: this.cameraFacingMode,
                     onScan: (code) => {
                         const now = Date.now();
-                        if (code === this.lastScannedCode && now - this.lastScannedAt < 1500) {
+                        if (
+                            code === this.lastScannedCode &&
+                            now - this.lastScannedAt < 1500
+                        ) {
                             return;
                         }
                         this.lastScannedCode = code;
@@ -367,14 +411,24 @@ export default ({ products, config }) => ({
         } catch (error) {
             this.scannerLoading = false;
             const message = error?.message || String(error);
-            if (message.includes("NotAllowedError") || message.includes("Permission")) {
-                this.scannerMessage = "Camera permission was denied. Please allow camera access in browser settings.";
-            } else if (message.includes("NotFoundError") || message.includes("DevicesNotFoundError")) {
+            if (
+                message.includes("NotAllowedError") ||
+                message.includes("Permission")
+            ) {
+                this.scannerMessage =
+                    "Camera permission was denied. Please allow camera access in browser settings.";
+            } else if (
+                message.includes("NotFoundError") ||
+                message.includes("DevicesNotFoundError")
+            ) {
                 this.scannerMessage = "No camera was detected on this device.";
             } else if (message.includes("NotReadableError")) {
-                this.scannerMessage = "Camera is currently in use by another application.";
+                this.scannerMessage =
+                    "Camera is currently in use by another application.";
             } else {
-                this.scannerMessage = message || "Could not open camera. Please check permissions.";
+                this.scannerMessage =
+                    message ||
+                    "Could not open camera. Please check permissions.";
             }
         }
     },
@@ -385,7 +439,8 @@ export default ({ products, config }) => ({
         try {
             await this.scannerInstance.scanFile(file);
         } catch {
-            this.scannerMessage = "Could not find a valid barcode in that image. Try a clearer image.";
+            this.scannerMessage =
+                "Could not find a valid barcode in that image. Try a clearer image.";
         }
         event.target.value = "";
     },
@@ -495,7 +550,8 @@ export default ({ products, config }) => ({
                     await this.renderQr(result.data.qr_url);
                 }
             } else {
-                this.mobileError = result.message || "Could not create scanner session.";
+                this.mobileError =
+                    result.message || "Could not create scanner session.";
             }
         } catch {
             this.mobileError = "Could not create scanner session.";
@@ -527,7 +583,8 @@ export default ({ products, config }) => ({
                     await this.renderQr(result.data.qr_url);
                 }
             } else {
-                this.mobileError = result.message || "Could not refresh pairing code.";
+                this.mobileError =
+                    result.message || "Could not refresh pairing code.";
             }
         } catch {
             this.mobileError = "Could not refresh pairing code.";
@@ -554,25 +611,39 @@ export default ({ products, config }) => ({
             // ignore
         }
     },
-    async renderQr(text) {
-        await this.$nextTick();
-        if (!window.QRCode) {
-            await new Promise((resolve) => {
-                const existing = document.querySelector('script[data-qr="qrcode"]');
-                if (existing) {
-                    existing.addEventListener("load", () => resolve());
+    async ensureQrLibrary() {
+        if (window.QRCode) return;
+        await new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[data-qr="qrcode"]');
+            if (existing) {
+                if (window.QRCode) {
+                    resolve();
                     return;
                 }
-                const s = document.createElement("script");
-                s.src = "/vendor/qrcode/qrcode.min.js";
-                s.dataset.qr = "qrcode";
-                s.async = true;
-                s.onload = () => resolve();
-                document.head.appendChild(s);
-            });
-        }
+                existing.addEventListener("load", () => resolve(), {
+                    once: true,
+                });
+                existing.addEventListener(
+                    "error",
+                    () => reject(new Error("Unable to load QR generator.")),
+                    { once: true },
+                );
+                return;
+            }
+            const s = document.createElement("script");
+            s.src = "/vendor/qrcode/qrcode.min.js";
+            s.dataset.qr = "qrcode";
+            s.async = true;
+            s.onload = () => resolve();
+            s.onerror = () => reject(new Error("Unable to load QR generator."));
+            document.head.appendChild(s);
+        });
+    },
+    async renderQr(text) {
+        await this.$nextTick();
+        await this.ensureQrLibrary();
         const el = document.getElementById("desktop-pairing-qr");
-        if (el) {
+        if (el && window.QRCode) {
             el.innerHTML = "";
             new window.QRCode(el, {
                 text: text,
@@ -588,7 +659,10 @@ export default ({ products, config }) => ({
         if (this.countdownTimer) clearInterval(this.countdownTimer);
         const targetTime = new Date(expiresAt).getTime();
         const update = () => {
-            const diff = Math.max(0, Math.floor((targetTime - Date.now()) / 1000));
+            const diff = Math.max(
+                0,
+                Math.floor((targetTime - Date.now()) / 1000),
+            );
             if (diff <= 0) {
                 this.countdownText = "Expired · Click Refresh";
                 clearInterval(this.countdownTimer);
@@ -685,14 +759,20 @@ export default ({ products, config }) => ({
             ]),
         ].slice(0, 4);
     },
-    openPayment() {
+    openPayment(method = this.method) {
         if (!this.cart.length) return;
         this.rememberModalTrigger();
-        this.method = "cash";
+        this.method = method;
         this.received = "";
         this.checkoutError = "";
         this.paymentOpen = true;
-        this.$nextTick(() => this.$refs.paymentReceived?.focus());
+        this.$nextTick(() => {
+            if (this.method === "cash") {
+                this.$refs.paymentReceived?.focus();
+            } else {
+                document.querySelector('[data-payment-close]')?.focus();
+            }
+        });
     },
     pressKey(key) {
         if (key === "back") this.received = this.received.slice(0, -1);
@@ -750,8 +830,14 @@ export default ({ products, config }) => ({
             this.received = "";
             if (!this.paymentOpen) this.rememberModalTrigger();
             this.paymentOpen = false;
-            this.receiptOpen = true;
-            this.$nextTick(() => document.querySelector("[data-receipt-focus]")?.focus());
+            if (payload.receipt?.khqr?.qr_string) {
+                this.openKhqrModal(payload.receipt.khqr, payload.receipt.total);
+            } else {
+                this.receiptOpen = true;
+                this.$nextTick(() =>
+                    document.querySelector("[data-receipt-focus]")?.focus(),
+                );
+            }
         } catch (error) {
             this.checkoutError =
                 error.message || "Unable to reach the server. Try again.";
@@ -763,5 +849,182 @@ export default ({ products, config }) => ({
         this.clearCart();
         this.closeDialog("receiptOpen");
         this.lastSale = null;
+    },
+    async openKhqrModal(khqr, amount) {
+        this.khqrData = { ...khqr, amount };
+        this.khqrExpired = false;
+        this.khqrError = "";
+        this.khqrChecking = false;
+        this.khqrProgress = 100;
+        this.khqrOpen = true;
+
+        this.startKhqrCountdown(khqr.qr_expiry);
+        if (khqr.reference) {
+            this.startKhqrPolling(khqr.reference);
+        }
+
+        await this.$nextTick();
+        document.querySelector("[data-khqr-close]")?.focus();
+
+        try {
+            await this.ensureQrLibrary();
+            const container = this.$refs.khqrQrContainer;
+            if (container && window.QRCode && khqr.qr_string) {
+                container.innerHTML = "";
+                new window.QRCode(container, {
+                    text: khqr.qr_string,
+                    width: 360,
+                    height: 360,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: window.QRCode.CorrectLevel.H,
+                });
+            }
+        } catch {
+            this.khqrError = "Unable to render KHQR code.";
+        }
+    },
+    stopKhqrTimers() {
+        if (this.khqrPollTimer) {
+            clearInterval(this.khqrPollTimer);
+            this.khqrPollTimer = null;
+        }
+        if (this.khqrCountdownTimer) {
+            clearInterval(this.khqrCountdownTimer);
+            this.khqrCountdownTimer = null;
+        }
+    },
+    closeKhqrModal() {
+        this.stopKhqrTimers();
+        this.khqrChecking = false;
+        this.closeDialog("khqrOpen");
+    },
+    startKhqrCountdown(expiry) {
+        if (this.khqrCountdownTimer) clearInterval(this.khqrCountdownTimer);
+        const expiryTime = new Date(expiry).getTime();
+        if (Number.isNaN(expiryTime)) {
+            this.khqrCountdown = "00:00";
+            this.khqrProgress = 0;
+            this.khqrExpired = true;
+            return;
+        }
+
+        const totalDuration = Math.max(1000, expiryTime - Date.now());
+
+        const update = () => {
+            const remaining = Math.max(0, expiryTime - Date.now());
+            const totalSeconds = Math.ceil(remaining / 1000);
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(
+                2,
+                "0",
+            );
+            const seconds = String(totalSeconds % 60).padStart(2, "0");
+            this.khqrCountdown = `${minutes}:${seconds}`;
+            this.khqrProgress = Math.max(
+                0,
+                Math.min(100, Math.round((remaining / totalDuration) * 100)),
+            );
+
+            if (remaining <= 0) {
+                this.khqrExpired = true;
+                this.khqrProgress = 0;
+                this.stopKhqrTimers();
+            }
+        };
+
+        update();
+        this.khqrCountdownTimer = setInterval(update, 1000);
+    },
+    async checkKhqrStatus(reference) {
+        if (
+            !reference ||
+            !this.khqrOpen ||
+            this.khqrChecking ||
+            this.khqrError
+        ) {
+            return;
+        }
+
+        this.khqrChecking = true;
+        try {
+            const res = await fetch(
+                `${this.config.khqrCheckBaseUrl}/${encodeURIComponent(reference)}`,
+                {
+                    headers: { Accept: "application/json" },
+                },
+            );
+            const data = await res.json().catch(() => ({}));
+
+            if (
+                res.status === 422 ||
+                data.status === "cancelled" ||
+                data.status === "failed"
+            ) {
+                this.khqrError =
+                    data.message || "Payment could not be completed.";
+                this.stopKhqrTimers();
+                return;
+            }
+
+            if (!res.ok) return;
+
+            if (data.status === "paid") {
+                if (this.lastSale) {
+                    this.lastSale.paymentStatus = "paid";
+                    this.lastSale.orderStatus = "completed";
+                    this.lastSale.received = this.lastSale.total;
+                    this.lastSale.change = 0;
+                }
+                this.stopKhqrTimers();
+                this.khqrOpen = false;
+                this.receiptOpen = true;
+                this.$nextTick(() =>
+                    document.querySelector("[data-receipt-focus]")?.focus(),
+                );
+            }
+        } catch {
+            // Ignore transient network errors while polling
+        } finally {
+            this.khqrChecking = false;
+        }
+    },
+    checkKhqrNow() {
+        if (this.khqrData?.reference) {
+            this.checkKhqrStatus(this.khqrData.reference);
+        }
+    },
+    startKhqrPolling(reference) {
+        if (this.khqrPollTimer) clearInterval(this.khqrPollTimer);
+        this.khqrPollTimer = setInterval(() => {
+            if (!this.khqrOpen || this.khqrExpired || this.khqrError) return;
+            this.checkKhqrStatus(reference);
+        }, 3000);
+    },
+
+    async submitScan(form) {
+        const code = new FormData(form).get("code")?.toString().trim();
+
+        if (!code) {
+            return;
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers: { Accept: "application/json" },
+                body: new FormData(form),
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                this.notice = data.message ?? "Product not found.";
+                return;
+            }
+
+            this.addToCart(data.product);
+            this.query = "";
+        } catch (error) {
+            this.notice = "Could not reach the server.";
+        }
     },
 });

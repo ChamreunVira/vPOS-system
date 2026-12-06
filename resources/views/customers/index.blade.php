@@ -1,6 +1,6 @@
 <x-layouts.app title="Customers">
     <x-ui.page-header title="Customers" subtitle="The neighbours who shop with you.">
-        <x-ui.button :href="route('customers.create')" icon="user-plus">Add customer</x-ui.button>
+        <x-ui.button icon="user-plus" @click="$dispatch('open-modal', 'customer-form')">Add customer</x-ui.button>
     </x-ui.page-header>
 
     <x-ui.card :padded="false">
@@ -43,4 +43,25 @@
         </x-ui.table>
         <x-ui.pagination :to="$customers->count()" :total="$customers->count()" />
     </x-ui.card>
+
+    <x-ui.modal name="customer-form" title="Add customer" description="Save contact details to speed up future sales." :open="old('_modal') === 'customer-create'">
+        <form id="customer-form" method="POST" action="{{ route('customers.store') }}" class="space-y-4">
+            @csrf
+            <input type="hidden" name="_modal" value="customer-create">
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-form.input class="sm:col-span-2" label="Full name" name="name" required />
+                <x-form.input label="Phone" name="phone" type="tel" placeholder="+855 12 345 678" />
+                <x-form.input label="Email" name="email" type="email" />
+                <div class="sm:col-span-2"><x-form.textarea label="Address" name="address" rows="2" /></div>
+                <div class="sm:col-span-2"><x-form.textarea label="Notes" name="notes" rows="2" hint="Only staff can see this." /></div>
+                <div class="sm:col-span-2"><x-form.toggle name="status" label="Active customer" :checked="true" /></div>
+            </div>
+        </form>
+
+        <x-slot:footer>
+            <x-ui.button variant="secondary" @click="$dispatch('close-modal', 'customer-form')">Cancel</x-ui.button>
+            <x-ui.button type="submit" form="customer-form" icon="check">Save customer</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 </x-layouts.app>

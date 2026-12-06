@@ -1,6 +1,4 @@
 <x-layouts.app title="Purchases">
-    <x-ui.flash />
-
     <x-ui.page-header title="Purchase orders"
         subtitle="Manage stock orders from suppliers, update costs, and receive inventory.">
         <x-ui.button :href="route('purchases.export', request()->only(['q', 'status', 'supplier_id', 'date']))" variant="secondary" icon="download">Export</x-ui.button>
@@ -91,16 +89,16 @@
                         <x-ui.status :status="$purchase->status" />
                     </td>
                     <td class="text-right">
-                        <div x-data="{ open: false }" @click.outside="open = false"
-                            @keydown.escape="open = false" class="flex flex-col items-end gap-1">
+                        <div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false"
+                            class="flex flex-col items-end gap-1">
                             <div class="flex items-center justify-end gap-1">
                                 <x-ui.button :href="route('purchases.show', $purchase)" variant="view" size="sm" icon="arrow-up-right"
                                     aria-label="View {{ $purchase->purchase_number }}">View</x-ui.button>
 
                                 @if ($purchase->canEdit() || $purchase->canCancel() || $purchase->canDelete())
                                     <x-ui.button type="button" variant="ghost" size="sm" icon="dots"
-                                        :aria-label="'More actions for '.$purchase->purchase_number"
-                                        aria-haspopup="true" ::aria-expanded="open" @click="open = ! open" />
+                                        :aria-label="'More actions for ' . $purchase->purchase_number" aria-haspopup="true" ::aria-expanded="open"
+                                        @click="open = ! open" />
                                 @endif
                             </div>
 
@@ -109,7 +107,9 @@
                                     class="w-48 rounded-lg border border-neutral-200 bg-white py-1 text-left shadow-lg">
                                     @if ($purchase->canEdit())
                                         <x-dropdown-link :href="route('purchases.edit', $purchase)" @click="open = false">
-                                            Edit purchase order
+                                            {{-- <x-ui.button variant="edit" size="sm" icon="pencil"
+                                                aria-label="Edit {{ $purchase->name }}"></x-ui.button> --}}
+                                            Edit
                                         </x-dropdown-link>
                                     @endif
 
@@ -117,8 +117,11 @@
                                         <form method="POST" action="{{ route('purchases.cancel', $purchase) }}"
                                             onsubmit="return confirm('Are you sure you want to cancel purchase order {{ $purchase->purchase_number }}?')">
                                             @csrf
-                                            <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
-                                                Cancel purchase order
+                                            <button type="submit"
+                                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
+                                                {{-- <x-ui.button variant="cancel" size="sm" icon="cancel"
+                                                    aria-label="Edit {{ $supplier->name }}"></x-ui.button> --}}
+                                                Cancel
                                             </button>
                                         </form>
                                     @endif
@@ -128,8 +131,9 @@
                                             onsubmit="return confirm('Are you sure you want to delete purchase order {{ $purchase->purchase_number }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
-                                                Delete purchase order
+                                            <button type="submit"
+                                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
+                                                Delete
                                             </button>
                                         </form>
                                     @endif
@@ -148,6 +152,6 @@
             @endforelse
         </x-ui.table>
 
-        <div class="border-t border-line px-5 py-3">{{ $purchases->links() }}</div>
+        <div class="border-t border-line px-5 py-3">{{ $purchases->onEachSide(1)->links() }}</div>
     </x-ui.card>
 </x-layouts.app>

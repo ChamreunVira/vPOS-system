@@ -21,7 +21,7 @@
         <x-ui.tab-panel name="sales">
             <div class="grid gap-6 lg:grid-cols-3">
                 <x-ui.card title="Daily sales" class="lg:col-span-2">
-                    <x-ui.bar-chart :data="collect($reports['sales'])->map(fn ($row) => ['label' => $row[0], 'value' => $row[2]])->all()" />
+                    <x-ui.bar-chart label="Daily net sales" :data="collect($reports['sales'])->map(fn ($row) => ['label' => $row[0], 'value' => $row[2]])->all()" />
                 </x-ui.card>
                 <x-ui.card title="Summary">
                     <dl class="space-y-3 text-sm">
@@ -105,7 +105,7 @@
                     @forelse ($products as $product)
                         <tr>
                             <td class="font-medium">{{ $product->name }}</td>
-                            <td class="text-right font-money">{{ $product->stock }}</td>
+                            <td class="text-right font-money"><x-ui.quantity :value="$product->stock" /></td>
                             <td class="text-right"><x-ui.money :amount="$product->cost" /></td>
                             <td class="text-right"><x-ui.money :amount="$product->cost * $product->stock" /></td>
                             <td><x-ui.status :status="$product->stock_level" /></td>

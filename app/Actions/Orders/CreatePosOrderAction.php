@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Actions\Checkout;
+namespace App\Actions\Orders;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Helper\CartCalculator;
 use App\Models\Customer;
 use App\Models\Order;
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class ProcessPosCheckoutAction
+class CreatePosOrderAction
 {
     public function __construct(
         private readonly PaymentStrategyResolver $paymentResolver,
@@ -41,25 +43,30 @@ class ProcessPosCheckoutAction
             // 3. Calculate cart.
             $cart = $this->calculateCart($data, $products);
 
-            // 4. Validate payment method and process payment.
-            $paymentMethod = $this->getPaymentMethod($data['payment_method']);
-            $paymentResult = $this->processPayment(
-                $data['payment_method'],
-                $cart['total'],
-                $data
-            );
-
             $now = now();
 
-            // 5. Create order.
+            // 4. Validate payment method and create order.
+            $paymentMethod = $this->getPaymentMethod($data['payment_method']);
             $order = $this->createOrder(
                 $cart,
                 $data,
                 $customer,
                 $cashierId,
-                $paymentResult,
                 $now
             );
+
+            // 5. Process payment with the generated order number.
+            $paymentResult = $this->processPayment(
+                $data['payment_method'],
+                $cart['total'],
+                [...$data, 'order_number' => $order->order_number]
+            );
+
+            if ($paymentResult['status'] === PaymentStatus::Paid->value) {
+                $order->update([
+                    'status' => OrderStatus::Completed->value,
+                ]);
+            }
 
             // 6. Create order items and update stock.
             $stockResult = $this->createOrderItems(
@@ -100,7 +107,7 @@ class ProcessPosCheckoutAction
     {
         $productIds = collect($items)
             ->pluck('product_id')
-            ->map(fn($id): int => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->unique()
             ->sort()
             ->values();
@@ -212,17 +219,14 @@ class ProcessPosCheckoutAction
         array $data,
         ?Customer $customer,
         int|string $cashierId,
-        array $paymentResult,
         $now
     ): Order {
         $order = Order::create([
-            'order_number' => 'pending-' . Str::ulid(),
+            'order_number' => 'pending-'.Str::ulid(),
             'customer_id' => $customer?->id,
             'cashier_id' => $cashierId,
 
-            'status' => $paymentResult['status'] === 'paid'
-                ? 'completed'
-                : 'pending',
+            'status' => OrderStatus::Pending->value,
 
             'subtotal' => $cart['subtotal'],
             'discount_percent' => (float) $data['discount_percent'],
@@ -233,7 +237,7 @@ class ProcessPosCheckoutAction
             'place_at' => $now,
         ]);
 
-        $orderNumber = 'INV-' . str_pad(
+        $orderNumber = 'INV-'.str_pad(
             (string) $order->id,
             6,
             '0',
@@ -294,7 +298,7 @@ class ProcessPosCheckoutAction
                 'quantity' => -$quantity,
                 'balance' => $balance,
                 'reference' => $order->id,
-                'note' => 'Point of sale ' . $orderNumber,
+                'note' => 'Point of sale '.$orderNumber,
             ]);
 
             $receiptLines[] = [
@@ -329,7 +333,7 @@ class ProcessPosCheckoutAction
             'refunded_amount' => 0,
 
             'reference' => $paymentResult['reference']
-                ?? 'PAY-' . $order->id,
+                ?? 'PAY-'.$order->id,
 
             'status' => $paymentResult['status'],
             'paid_at' => $paymentResult['paid_at'],
@@ -367,6 +371,14 @@ class ProcessPosCheckoutAction
 
             'paymentStatus' => $paymentResult['status'],
             'orderStatus' => $order->status,
+            'khqr' => $paymentCode === 'khqr' ? [
+                'order_id' => $order->id,
+                'qr_string' => $paymentResult['qr_string'] ?? null,
+                'qr_expiry' => $paymentResult['qr_expiry'] ?? null,
+                'reference' => $paymentResult['reference'] ?? null,
+                'merchant_name' => $paymentResult['merchant_name']
+                    ?? (Setting::get('khqr.account_name') ?: config('services.bakong.merchant_name') ?: config('vpos.store', 'vPOS')),
+            ] : null,
         ];
     }
 

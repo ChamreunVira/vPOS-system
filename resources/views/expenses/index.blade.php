@@ -95,8 +95,6 @@
             </x-ui.stat-card>
         </div>
 
-        <x-ui.flash />
-
         {{-- Tab Navigation --}}
         <div class="mb-5 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
             <button type="button" role="tab" @click="tab = 'expenses'"
@@ -236,7 +234,7 @@
                 </x-ui.table>
 
                 @if ($expenses->hasPages())
-                    <div class="border-t border-line p-4">{{ $expenses->links() }}</div>
+                    <div class="border-t border-line p-4">{{ $expenses->onEachSide(1)->links() }}</div>
                 @endif
             </x-ui.card>
         </div>
@@ -297,8 +295,7 @@
                                 <x-ui.money :amount="$cat->expenses_sum_amount ?? 0" />
                             </td>
                             <td>
-                                <x-form.status-toggle :action="route('expense-categories.status', $cat)"
-                                    :status="$cat->status" :label="'Set '.$cat->name.' status'" />
+                                <x-form.status-toggle :action="route('expense-categories.status', $cat)" :status="$cat->status" :label="'Set ' . $cat->name . ' status'" />
                             </td>
                             <td class="text-right">
                                 <div class="flex items-center justify-end gap-1">

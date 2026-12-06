@@ -39,9 +39,9 @@
                             </td>
                             <td class="text-right"><x-ui.money :amount="$item->unit_price" /></td>
                             <td class="text-right font-money">
-                                {{ $item->quantity }} <span class="text-xs text-neutral-500">{{ $item->unit?->abbreviation ?? $item->unit?->name ?? '' }}</span>
+                                <x-ui.quantity :value="$item->quantity" /> <span class="text-xs text-neutral-500">{{ $item->unit?->abbreviation ?? $item->unit?->name ?? '' }}</span>
                                 @if ($item->refunded_quantity > 0)
-                                    <div class="text-xs text-red-600 font-normal">Refunded: {{ $item->refunded_quantity }}</div>
+                                    <div class="text-xs text-red-600 font-normal">Refunded: <x-ui.quantity :value="$item->refunded_quantity" /></div>
                                 @endif
                             </td>
                             <td class="text-right font-money font-medium"><x-ui.money :amount="$item->line_total" /></td>
@@ -82,7 +82,7 @@
                 <div class="my-3 border-t border-dashed border-neutral-300"></div>
                 @foreach ($order->items as $item)
                     <div class="mb-1.5 flex justify-between gap-2">
-                        <span class="text-neutral-700">{{ $item->quantity }} × {{ $item->product?->name }}</span>
+                        <span class="text-neutral-700"><x-ui.quantity :value="$item->quantity" /> × {{ $item->product?->name }}</span>
                         <span class="font-money font-medium"><x-ui.money :amount="$item->line_total" /></span>
                     </div>
                 @endforeach

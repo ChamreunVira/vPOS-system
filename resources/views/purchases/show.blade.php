@@ -1,9 +1,11 @@
 <x-layouts.app :title="$purchase->purchase_number">
     <x-ui.flash />
 
-    <x-ui.page-header :title="'Purchase order ' . $purchase->purchase_number"
-                      :subtitle="($purchase->supplier?->name ?? 'Unknown supplier') . ' · ' . ($purchase->ordered_at?->format('F j, Y') ?? 'No date') . ' · Created by ' . ($purchase->creator?->name ?? 'System')"
-                      :back="route('purchases.index')">
+    <x-ui.page-header :title="'Purchase order ' . $purchase->purchase_number" :subtitle="($purchase->supplier?->name ?? 'Unknown supplier') .
+        ' · ' .
+        ($purchase->ordered_at?->format('F j, Y') ?? 'No date') .
+        ' · Created by ' .
+        ($purchase->creator?->name ?? 'System')" :back="route('purchases.index')">
         <div class="flex flex-wrap items-center gap-2">
             @if ($purchase->canReceive())
                 <x-ui.button variant="primary" icon="check" x-data x-on:click="$dispatch('open-modal', 'receive-modal')">
@@ -29,8 +31,9 @@
                             <form method="POST" action="{{ route('purchases.cancel', $purchase) }}"
                                 onsubmit="return confirm('Are you sure you want to cancel this purchase order?')">
                                 @csrf
-                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
-                                    Cancel purchase order
+                                <button type="submit"
+                                    class="block w-full px-4 py-2 text-start text-sm leading-5 text-amber-700 transition hover:bg-amber-50 focus:bg-amber-50 focus:outline-none">
+                                    Cancel
                                 </button>
                             </form>
                         @endif
@@ -40,8 +43,9 @@
                                 onsubmit="return confirm('Are you sure you want to delete this purchase order?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
-                                    Delete purchase order
+                                <button type="submit"
+                                    class="block w-full px-4 py-2 text-start text-sm leading-5 text-red-600 transition hover:bg-red-50 focus:bg-red-50 focus:outline-none">
+                                    Delete
                                 </button>
                             </form>
                         @endif
@@ -73,7 +77,8 @@
                                 <div class="flex items-center gap-3">
                                     <x-ui.product-thumb :product="$item->product" size="sm" />
                                     <div>
-                                        <a href="{{ $item->product ? route('products.show', $item->product) : '#' }}" class="font-medium text-neutral-900 hover:underline">
+                                        <a href="{{ $item->product ? route('products.show', $item->product) : '#' }}"
+                                            class="font-medium text-neutral-900 hover:underline">
                                             {{ $item->product?->name ?? 'Unknown item' }}
                                         </a>
                                         <div class="text-xs text-neutral-500">
@@ -86,12 +91,13 @@
                                 <x-ui.money :amount="$item->unit_cost" />
                             </td>
                             <td class="text-right font-money">
-                                {{ (float) $item->quantity }}
-                                <span class="text-xs text-neutral-500">{{ $item->unit?->abbreviation ?? $item->unit?->name ?? $item->product?->unit?->abbreviation ?? 'pc' }}</span>
+                                <x-ui.quantity :value="$item->quantity" />
+                                <span
+                                    class="text-xs text-neutral-500">{{ $item->unit?->abbreviation ?? ($item->unit?->name ?? ($item->product?->unit?->abbreviation ?? 'pc')) }}</span>
                             </td>
                             @if ($purchase->isReceived())
                                 <td class="text-right font-money font-medium text-emerald-600">
-                                    {{ (float) $item->received_quantity }}
+                                    <x-ui.quantity :value="$item->received_quantity" />
                                 </td>
                             @endif
                             <td class="text-right font-money font-medium">
@@ -103,7 +109,8 @@
 
                 <div class="border-t border-line bg-neutral-50/50 p-4 sm:flex sm:items-center sm:justify-between">
                     <span class="text-sm font-medium text-neutral-600">
-                        Total items: <span class="font-bold text-neutral-900">{{ (float) $purchase->items->sum('quantity') }}</span>
+                        Total items: <span
+                            class="font-bold text-neutral-900">{{ (float) $purchase->items->sum('quantity') }}</span>
                     </span>
                     <div class="mt-2 text-right sm:mt-0">
                         <span class="text-xs text-neutral-500">Grand total</span>
@@ -115,7 +122,8 @@
             </x-ui.card>
 
             @if ($purchase->isReceived() && $purchase->stockMovements->isNotEmpty())
-                <x-ui.card title="Inventory stock movements" subtitle="Recorded when this purchase order was received." :padded="false">
+                <x-ui.card title="Inventory stock movements" subtitle="Recorded when this purchase order was received."
+                    :padded="false">
                     <x-ui.table>
                         <x-slot:head>
                             <tr>
@@ -136,10 +144,10 @@
                                     <x-ui.badge variant="soft">{{ ucfirst($movement->type) }}</x-ui.badge>
                                 </td>
                                 <td class="text-right font-money font-semibold text-emerald-600">
-                                    +{{ (float) $movement->quantity }}
+                                    +<x-ui.quantity :value="$movement->quantity" />
                                 </td>
                                 <td class="text-right font-money">
-                                    {{ (float) $movement->balance }}
+                                    <x-ui.quantity :value="$movement->balance" />
                                 </td>
                                 <td class="text-xs text-neutral-600">
                                     {{ $movement->user?->name ?? 'System' }}
@@ -234,22 +242,26 @@
     </div>
 
     @if ($purchase->canReceive())
-        <x-ui.modal name="receive-modal" title="Receive purchase order" description="Confirm receiving goods into inventory.">
-            <form id="receive-form" method="POST" action="{{ route('purchases.receive', $purchase) }}" class="space-y-4">
+        <x-ui.modal name="receive-modal" title="Receive purchase order"
+            description="Confirm receiving goods into inventory.">
+            <form id="receive-form" method="POST" action="{{ route('purchases.receive', $purchase) }}"
+                class="space-y-4">
                 @csrf
                 <p class="text-sm text-neutral-700">
-                    Receiving order <strong>{{ $purchase->purchase_number }}</strong> will automatically increase inventory stock for all {{ $purchase->items->count() }} item(s) and log the stock movements.
+                    Receiving order <strong>{{ $purchase->purchase_number }}</strong> will automatically increase
+                    inventory stock for all {{ $purchase->items->count() }} item(s) and log the stock movements.
                 </p>
 
                 <div class="rounded-lg border border-line bg-neutral-50 p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
                         <input type="hidden" name="update_cost" value="0">
                         <input type="checkbox" name="update_cost" value="1" checked
-                               class="mt-0.5 rounded text-neutral-900 focus:ring-neutral-900">
+                            class="mt-0.5 rounded text-neutral-900 focus:ring-neutral-900">
                         <div>
                             <span class="block text-sm font-medium text-neutral-900">Update product cost</span>
                             <span class="block text-xs text-neutral-500">
-                                Automatically update the product cost in your catalogue to match the unit cost on this purchase order.
+                                Automatically update the product cost in your catalogue to match the unit cost on this
+                                purchase order.
                             </span>
                         </div>
                     </label>
@@ -257,7 +269,8 @@
             </form>
 
             <x-slot:footer>
-                <x-ui.button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'receive-modal')">
+                <x-ui.button type="button" variant="secondary"
+                    x-on:click="$dispatch('close-modal', 'receive-modal')">
                     Cancel
                 </x-ui.button>
                 <x-ui.button type="submit" form="receive-form" variant="primary" icon="check">

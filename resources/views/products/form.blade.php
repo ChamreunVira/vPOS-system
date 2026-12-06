@@ -109,9 +109,9 @@
                 <x-ui.card title="Stock">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <x-form.input label="Stock quantity" name="stock" type="number" step="any"
-                            min="0" :value="$product?->stock ?? 0" required />
+                            min="0" :value="(float) ($product?->stock ?? 0)" required />
                         <x-form.input label="Minimum stock level" name="min_stock" type="number" step="any"
-                            min="0" hint="You will be alerted at or below this number." :value="$product?->min_stock ?? 10"
+                            min="0" hint="You will be alerted at or below this number." :value="(float) ($product?->min_stock ?? 10)"
                             required />
                     </div>
                 </x-ui.card>

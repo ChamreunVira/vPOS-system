@@ -108,7 +108,7 @@
             </x-ui.table>
 
             @if ($categories->hasPages())
-                <div class="border-t border-line p-4">{{ $categories->links() }}</div>
+                <div class="border-t border-line p-4">{{ $categories->onEachSide(1)->links() }}</div>
             @endif
         </x-ui.card>
 

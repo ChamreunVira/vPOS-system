@@ -1,7 +1,7 @@
-@props(['name', 'title', 'description' => null, 'size' => 'md'])
+@props(['name', 'title', 'description' => null, 'size' => 'md', 'open' => false])
 
 {{-- Open with: <x-ui.button x-on:click="$dispatch('open-modal', 'name')">. Close with $dispatch('close-modal', 'name'). --}}
-<div x-data="{ show: false }"
+<div x-data="{ show: {{ Js::from($open) }} }"
      x-on:open-modal.window="if ($event.detail === '{{ $name }}') show = true"
      x-on:close-modal.window="if ($event.detail === '{{ $name }}') show = false"
      x-on:keydown.escape.window="show = false"

@@ -35,10 +35,10 @@ class SupplierController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View
-    {
-        return view('suppliers.form', ['supplier' => null]);
-    }
+    // public function create(): View
+    // {
+    //     return view('suppliers.form', ['supplier' => null]);
+    // }
 
     /**
      * Store a newly created resource in storage.
@@ -57,7 +57,7 @@ class SupplierController extends Controller
 
     public function edit(Supplier $supplier): View
     {
-        return view('suppliers.form', compact('supplier'));
+        return view('suppliers.index', compact('supplier'));
     }
 
     /**

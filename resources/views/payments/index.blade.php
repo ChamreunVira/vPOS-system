@@ -80,7 +80,7 @@
                 </x-ui.table>
 
                 @if ($payments->hasPages())
-                    <div class="border-t border-line px-5 py-3">{{ $payments->links() }}</div>
+                    <div class="border-t border-line px-5 py-3">{{ $payments->onEachSide(1)->links() }}</div>
                 @endif
             </x-ui.card>
         </x-ui.tab-panel>
@@ -123,7 +123,7 @@
                 </x-ui.table>
 
                 @if ($cashMovements->hasPages())
-                    <div class="border-t border-line px-5 py-3">{{ $cashMovements->links() }}</div>
+                    <div class="border-t border-line px-5 py-3">{{ $cashMovements->onEachSide(1)->links() }}</div>
                 @endif
             </x-ui.card>
         </x-ui.tab-panel>

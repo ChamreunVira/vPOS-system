@@ -1,1 +1,1 @@
-<img class="w-20" src="{{ asset('images/v.png') }}" alt="main logo">
+<img {{ $attributes }} src="{{ asset('images/v.png') }}" alt="{{ config('app.name', 'vPOS') }} logo">

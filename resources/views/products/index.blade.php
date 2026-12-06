@@ -49,7 +49,7 @@
                     <td>{{ $product->unit?->abbreviation ?? ($product->unit?->name ?? '—') }}</td>
                     <td class="text-right text-neutral-600"><x-ui.money :amount="$product->cost" /></td>
                     <td class="text-right"><x-ui.money :amount="$product->price" /></td>
-                    <td class="text-right font-money">{{ $product->stock }}</td>
+                    <td class="text-right font-money"><x-ui.quantity :value="$product->stock" /></td>
                     <td>
                         <x-form.status-toggle :action="route('products.status', $product)"
                             :status="$product->status" :label="'Set '.$product->name.' status'" />
@@ -71,6 +71,6 @@
                 </tr>
             @endforelse
         </x-ui.table>
-        <div class="border-t border-line px-5 py-3">{{ $products->links() }}</div>
+        <div class="border-t border-line px-5 py-3">{{ $products->onEachSide(1)->links() }}</div>
     </x-ui.card>
 </x-layouts.app>

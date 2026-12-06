@@ -27,7 +27,7 @@
                         <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-ink-muted">No employees have been added yet.</td></tr>
                     @endforelse
                 </x-ui.table>
-                {{ $employees->links() }}
+                {{ $employees->onEachSide(1)->links() }}
             </x-ui.card>
         </x-ui.tab-panel>
 

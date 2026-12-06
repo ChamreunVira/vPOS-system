@@ -57,6 +57,6 @@
                 </tr>
             @endforelse
         </x-ui.table>
-        <div class="border-t border-line px-5 py-3">{{ $orders->links() }}</div>
+        <div class="border-t border-line px-5 py-3">{{ $orders->onEachSide(1)->links() }}</div>
     </x-ui.card>
 </x-layouts.app>

@@ -36,7 +36,9 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('pos', [PosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/scan', [PosController::class, 'scan'])->name('pos.scan');
     Route::post('pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+    Route::get('pos/khqr/check/{reference}', [PosController::class, 'checkKhqr'])->name('pos.khqr.check');
     Route::post('pos/scanner/session', [ScannerSessionController::class, 'store'])->name('pos.scanner.session');
     Route::get('pos/scanner/session/status', [ScannerSessionController::class, 'status'])->name('pos.scanner.status');
     Route::post('pos/scanner/session/regenerate', [ScannerSessionController::class, 'regenerate'])->name('pos.scanner.regenerate');
@@ -102,4 +104,4 @@ Route::prefix('pos/scanner')->group(function () {
     });
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

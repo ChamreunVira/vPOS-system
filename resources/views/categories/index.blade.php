@@ -20,8 +20,6 @@
                 class="flex flex-wrap items-end gap-3 border-b border-line p-4">
                 <input type="hidden" name="tab" value="overview">
                 <x-ui.search type='search' class="min-w-56 flex-1" placeholder="Search by name, description" />
-                {{-- <x-form.select label="Category" name="category_id" class="w-48" placeholder="All categories" :options="$categories" :value="request('category_id')" /> --}}
-                {{-- <x-form.select label="Stock level" name="stock_status" class="w-40" placeholder="All stock levels" :options="['in_stock' => 'In stock', 'low_stock' => 'Low stock', 'out_of_stock' => 'Out of stock']" :value="request('stock_status')" /> --}}
                 <x-ui.button type="submit" variant="secondary">Filter</x-ui.button>
                 @if (request()->hasAny(['q', 'category_id', 'stock_status']))
                     <x-ui.button :href="route('inventory.index')" variant="ghost">Clear</x-ui.button>

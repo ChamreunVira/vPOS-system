@@ -1,3 +1,7 @@
+@php
+    $formattedMinimumStock = rtrim(rtrim(number_format((float) $product->min_stock, 4, '.', ','), '0'), '.');
+@endphp
+
 <x-layouts.app :title="$product->name">
     <x-ui.page-header :title="$product->name" :subtitle="($product->category?->name ?? 'Uncategorized') . ' · ' . $product->sku" :back="route('products.index')">
         <x-ui.button :href="route('inventory.index', ['tab' => 'movements', 'movement_product_id' => $product->id])" variant="secondary" icon="layers">Stock history</x-ui.button>
@@ -11,7 +15,7 @@
             <div class="grid gap-4 sm:grid-cols-3">
                 <x-ui.stat-card label="Selling price"><x-ui.money :amount="$product->price" /></x-ui.stat-card>
                 <x-ui.stat-card label="Cost price"><x-ui.money :amount="$product->cost" /></x-ui.stat-card>
-                <x-ui.stat-card label="In stock" :hint="'Minimum level ' . $product->min_stock">{{ $product->stock }}
+                <x-ui.stat-card label="In stock" :hint="'Minimum level ' . $formattedMinimumStock"><x-ui.quantity :value="$product->stock" />
                     {{ $product->unit?->abbreviation }}</x-ui.stat-card>
             </div>
 
@@ -35,7 +39,7 @@
                     </div>
                     <div>
                         <dt class="text-ink-muted">Minimum stock</dt>
-                        <dd>{{ $product->min_stock }} {{ $product->unit?->abbreviation }}</dd>
+                        <dd><x-ui.quantity :value="$product->min_stock" /> {{ $product->unit?->abbreviation }}</dd>
                     </div>
                     <div>
                         <dt class="text-ink-muted">Availability</dt>
