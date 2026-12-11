@@ -80,14 +80,13 @@
                     </div>
                 </div>
 
-                <div x-show="method === 'khqr'" x-cloak
-                    class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-400 p-8 text-center">
-                    <x-ui.icon name="qr-code" class="size-24 text-neutral-950" />
-                    <p class="text-sm font-medium">
+                <div x-show="method === 'khqr'" x-cloak class="flex flex-col items-center gap-3 rounded-md   text-center">
+                    <img src="{{ asset('images/qr_code.jpg') }}" alt="qr_code" class="object-cover h-100">
+                    {{-- <p class="text-sm font-medium">
                         {{ __('Click Generate KHQR to create a dynamic payment QR code.') }}</p>
                     <p class="text-xs text-ink-muted">
                         {{ __('The customer scans with any Bakong or Cambodian banking app, and payment is verified automatically.') }}
-                    </p>
+                    </p> --}}
                 </div>
 
                 <div x-show="method === 'card'" x-cloak
@@ -109,6 +108,7 @@
                     <p class="font-money text-3xl font-bold tabular-nums text-emerald-800" x-text="usd(change)"></p>
                     <p class="font-money text-sm tabular-nums text-emerald-900" x-text="khr(change)"></p>
                 </div>
+                <p>{{ __('Click Generate KHQR to create a dynamic payment QR code.') }}</p>
                 <x-ui.button size="lg" class="w-full" @click="completeSale()" x-bind:disabled="!canComplete">
                     <span x-show="completing" x-cloak
                         class="mr-2 inline-flex size-4 animate-spin rounded-full border-2 border-current border-r-transparent"

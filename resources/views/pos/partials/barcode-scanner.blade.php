@@ -1,7 +1,6 @@
 {{-- Camera scanner modal --}}
-<div x-show="scannerOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
-    role="dialog" aria-modal="true" aria-labelledby="barcode-scanner-title"
-    @keydown.tab.prevent="trapDialogFocus($event)">
+<div x-show="scannerOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog"
+    aria-modal="true" aria-labelledby="barcode-scanner-title" @keydown.tab.prevent="trapDialogFocus($event)">
     <button type="button" tabindex="-1" class="absolute inset-0 bg-neutral-950/60"
         aria-label="{{ __('Close camera scanner') }}" @click="stopBarcodeScanner()"></button>
     <div class="relative w-full max-w-lg rounded-xl bg-white p-5 shadow-xl">
@@ -30,8 +29,7 @@
                 <option value="user">Front camera</option>
             </select>
         </div>
-        <div
-            class="relative overflow-hidden rounded-xl bg-neutral-950 min-h-65 flex items-center justify-center">
+        <div class="relative overflow-hidden rounded-xl bg-neutral-950 min-h-65 flex items-center justify-center">
             <div id="pos-barcode-reader" class="w-full"></div>
             <div x-show="scannerLoading"
                 class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-950/80 text-white">
@@ -75,8 +73,8 @@
                     <x-ui.icon name="upload" /> {{ __('Upload image') }}
                 </button>
             </div>
-            <x-ui.button type="button" variant="secondary" size="sm"
-                @click="stopBarcodeScanner()">Close scanner</x-ui.button>
+            <x-ui.button type="button" variant="secondary" size="sm" @click="stopBarcodeScanner()">Close
+                scanner</x-ui.button>
         </div>
     </div>
 </div>

@@ -186,8 +186,8 @@
                         '{{ $unselectedColor }} hover:brightness-95'"
                     class="relative flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950">
                     <x-ui.icon :name="$icon" class="size-6" /> {{ $label }}
-                    {{-- <x-ui.icon name="check" x-show="method === '{{ $key }}'" x-cloak
-                        class="absolute right-2 top-2 size-4" /> --}}
+                    <x-ui.icon name="check" x-show="method === '{{ $key }}'" x-cloak
+                        class="absolute right-2 top-2 size-4" />
                 </button>
             @endforeach
         </div>

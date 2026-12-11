@@ -27,6 +27,9 @@
             ['Settings', 'settings.index', 'settings', 'settings.*'],
         ],
     ];
+
+    $brandUlr = Storage::disk('public')->url(\App\Models\Setting::get('business.logo'));
+
 @endphp
 
 <aside
@@ -37,7 +40,9 @@
     class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line bg-neutral-50 transition-[width,transform] duration-200 lg:sticky lg:bottom-auto lg:left-auto lg:top-0 lg:h-screen lg:shrink-0">
     <div :class="sidebarCollapsed ? 'lg:justify-center lg:gap-0 lg:px-3' : ''"
         class="flex h-16 shrink-0 items-center gap-3 px-5">
-        <img src="{{ asset('images/v.png') }}" alt="v-logo" class="w-6 h-8 object-cover">
+        {{-- for default image of vPOS using width w-6 h-8 --}}
+        <img src="{{ \App\Models\Setting::get('business.logo') ? $brandUlr : asset('v.png') }}" alt="v-logo"
+            class="w-6 h-8 object-contain" />
         {{-- <span class="flex size-9 items-center justify-center rounded-lg bg-neutral-950 text-base font-semibold text-white">v</span> --}}
         <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0 leading-tight">
             <p class="truncate text-base font-semibold">{{ config('vpos.name') }}</p>

@@ -114,7 +114,8 @@
                         <x-ui.product-thumb :product="$product" size="sm" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-medium">{{ $product['name'] }}</p>
-                            <p class="text-xs text-ink-muted"><x-ui.quantity :value="$product['stock']" /> left · reorder at <x-ui.quantity :value="$product['min_stock']" /></p>
+                            <p class="text-xs text-ink-muted"><x-ui.quantity :value="$product['stock']" /> left · reorder at
+                                <x-ui.quantity :value="$product['min_stock']" /></p>
                         </div>
                         <x-ui.status :status="$product['stock_level'] ?? 'low_stock'" />
                     </li>

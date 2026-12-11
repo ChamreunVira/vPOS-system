@@ -1,3 +1,7 @@
+<?php
+$businessName = App\Models\Setting::get('business.name');
+?>
+
 {{-- Receipt modal --}}
 <div x-show="receiptOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog"
     aria-modal="true" aria-labelledby="receipt-modal-title" @keydown.tab.prevent="trapDialogFocus($event)"
@@ -24,7 +28,7 @@
                 <template x-if="lastSale">
                     <div>
                         <div class="text-center">
-                            <p class="text-sm font-semibold">{{ config('vpos.store') }}</p>
+                            <p class="text-sm font-semibold">{{ $businessName }}</p>
                             <p class="text-ink-muted" x-text="lastSale.placedAt"></p>
                             <p class="text-ink-muted" x-text="lastSale.customer"></p>
                         </div>

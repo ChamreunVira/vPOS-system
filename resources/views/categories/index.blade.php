@@ -38,7 +38,10 @@
                 </x-slot:head>
                 @foreach ($categories as $category)
                     <tr>
-                        <td class="font-medium">{{ $category['name'] }}</td>
+                        <td class="font-medium flex items-center gap-2">
+                            <x-ui.icon name="tags"></x-ui.icon>
+                            {{ $category['name'] }}
+                        </td>
                         <td class="text-neutral-600">{{ $category['description'] }}</td>
                         <td class="text-right font-money">{{ $category['products_count'] }}</td>
                         <td>

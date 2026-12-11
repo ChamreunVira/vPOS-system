@@ -72,7 +72,7 @@ class Setting extends Model
     public static function allAsArray(): array
     {
         $defaults = static::defaults();
-        $stored = static::all()->mapWithKeys(fn (Setting $s) => [$s->key => $s->value])->all();
+        $stored = static::all()->mapWithKeys(fn(Setting $s) => [$s->key => $s->value])->all();
 
         $result = $defaults;
 

@@ -1,3 +1,6 @@
+<?php
+$businessName = App\Models\Setting::get('business.name') ?? 'Unknow';
+?>
 <header
     class="sticky top-0 z-30 flex h-16 min-w-0 items-center justify-between gap-2 border-b border-line bg-white/90 px-3 backdrop-blur sm:px-8">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -5,7 +8,7 @@
             :aria-expanded="sidebarOpen.toString()" aria-controls="main-sidebar"
             aria-label="{{ __('Open menu') }}"><x-ui.icon name="menu" class="size-5" /></button>
         <x-ui.icon name="store" class="size-4.5 text-neutral-500" />
-        <span class="min-w-0 truncate text-sm font-medium">{{ config('vpos.store') }}</span>
+        <span class="min-w-0 truncate text-sm font-medium">{{ $businessName }}</span>
         <span class="hidden text-sm text-ink-muted sm:inline">{{ config('vpos.register') }}</span>
     </div>
     <div class="flex shrink-0 items-center gap-1.5 sm:gap-4">

@@ -1,20 +1,22 @@
 @props(['label', 'delta' => null, 'hint' => null, 'icon' => null, 'tone' => 'neutral'])
 
 {{-- The slot is the big value, e.g. <x-ui.money :amount="1284.5" /> or a plain number. --}}
-<div
-    {{ $attributes->class([
-        'rounded-xl border border-line p-5',
-        'bg-surface' => $tone === 'neutral',
-        'bg-[#f8fbff]' => $tone === 'info',
-        'bg-[#f8fcf9]' => $tone === 'positive',
-        'bg-[#fbfaff]' => $tone === 'highlight',
-        'bg-[#fffdf8]' => $tone === 'caution',
-        'bg-[#fff9f9]' => $tone === 'critical',
-    ]) }}>
+<div class="rounded-xl bg-white border border-line p-5">
     <div class="flex items-center justify-between text-sm text-ink-muted">
         <span>{{ __($label) }}</span>
         @if ($icon)
-            <x-ui.icon :name="$icon" class="size-8 text-neutral-400" />
+            <div
+                {{ $attributes->class([
+                    'p-2 rounded-md',
+                    'bg-surface' => $tone === 'neutral',
+                    'bg-[#f8fbff]' => $tone === 'info',
+                    'bg-[#f8fcf9]' => $tone === 'positive',
+                    'bg-[#fbfaff]' => $tone === 'highlight',
+                    'bg-[#fffdf8]' => $tone === 'caution',
+                    'bg-[#fff9f9]' => $tone === 'critical',
+                ]) }}>
+                <x-ui.icon :name="$icon" class="size-8 text-neutral-400" />
+            </div>
         @endif
     </div>
     <p class="mt-2 min-w-0 wrap-break-word text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
