@@ -51,8 +51,7 @@
                     <td class="text-right"><x-ui.money :amount="$product->price" /></td>
                     <td class="text-right font-money"><x-ui.quantity :value="$product->stock" /></td>
                     <td>
-                        <x-form.status-toggle :action="route('products.status', $product)"
-                            :status="$product->status" :label="'Set '.$product->name.' status'" />
+                        <x-form.status-toggle :action="route('products.status', $product)" :status="$product->status" :label="'Set ' . $product->name . ' status'" />
                     </td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">

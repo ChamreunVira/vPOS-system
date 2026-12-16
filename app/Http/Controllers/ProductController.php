@@ -30,13 +30,13 @@ class ProductController extends Controller
             ->with(['category', 'unit'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
-                    $query->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('sku', 'like', '%'.$search.'%')
-                        ->orWhere('barcode', 'like', '%'.$search.'%');
+                    $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('sku', 'like', '%' . $search . '%')
+                        ->orWhere('barcode', 'like', '%' . $search . '%');
                 });
             })
-            ->when(isset($filters['category_id']), fn (Builder $query) => $query->where('category_id', $filters['category_id']))
-            ->when(isset($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']))
+            ->when(isset($filters['category_id']), fn(Builder $query) => $query->where('category_id', $filters['category_id']))
+            ->when(isset($filters['status']), fn(Builder $query) => $query->where('status', $filters['status']))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -60,13 +60,19 @@ class ProductController extends Controller
         $data = $request->payload();
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('products', 'public');
+            $image = $request->file('image');
+
+            $filename = str($data['name'])->slug()
+                . '_' . uniqid()
+                . '.' . $image->getClientOriginalExtension();
+
+            $data['image'] = $image->storeAs('products', $filename, 'public');
         }
 
         DB::transaction(function () use ($data): Product {
             $product = Product::create($data);
             $skuPrefix = (string) config('vpos.sku_prefix', 'PRD-');
-            $product->update(['sku' => $skuPrefix.str_pad((string) $product->id, 6, '0', STR_PAD_LEFT)]);
+            $product->update(['sku' => $skuPrefix . str_pad((string) $product->id, 6, '0', STR_PAD_LEFT)]);
 
             return $product;
         });

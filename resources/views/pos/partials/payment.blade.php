@@ -80,7 +80,8 @@
                     </div>
                 </div>
 
-                <div x-show="method === 'khqr'" x-cloak class="flex flex-col items-center gap-3 rounded-md   text-center">
+                <div x-show="method === 'khqr'" x-cloak
+                    class="flex flex-col items-center gap-3 rounded-md   text-center">
                     <img src="{{ asset('images/qr_code.jpg') }}" alt="qr_code" class="object-cover h-100">
                     {{-- <p class="text-sm font-medium">
                         {{ __('Click Generate KHQR to create a dynamic payment QR code.') }}</p>

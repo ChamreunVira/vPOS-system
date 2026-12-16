@@ -15,7 +15,6 @@ The initial release targets one store. The data model and service boundaries sho
 - [Technology Stack](#technology-stack)
 - [Getting Started](#getting-started)
 - [Quality and Security](#quality-and-security)
-- [Senior Review Notes](#senior-review-notes)
 - [Documentation](#documentation)
 - [Project Conventions](#project-conventions)
 
@@ -45,13 +44,15 @@ The initial release targets one store. The data model and service boundaries sho
 
 ### Deployment architecture
 
-The following diagram is the proposed deployment view for review. It shows the browser-facing frontend, the EC2 backend boundary, PostgreSQL, Nginx, and the Bakong KHQR payment API.
+The diagram below is the proposed deployment view for review. It shows the browser-facing frontend, the EC2 backend boundary (Nginx, PHP-FPM with Laravel, and PostgreSQL), and the Bakong KHQR payment API. The dashed path shows the alternative under review, where Laravel serves the Blade UI directly.
 
-![Proposed vPOS deployment architecture](docs/Deployment-Archetecture.png)
+![Proposed vPOS deployment architecture](docs/diagrams/deployment-architecture.svg)
 
 ### Application architecture
 
 The application is currently designed as a server-rendered Laravel monolith. Blade renders the main pages, Alpine.js supports focused client-side interactions, and JSON endpoints serve POS-specific operations. Controllers remain thin; validation, authorisation, business actions, and persistence have separate responsibilities.
+
+![vPOS application architecture](docs/diagrams/application-architecture.svg)
 
 See [System Architecture](docs/05-system-architecture.md) for layer responsibilities, security controls, performance guidance, and deployment recommendations.
 
@@ -59,47 +60,9 @@ See [System Architecture](docs/05-system-architecture.md) for layer responsibili
 
 The ERD below shows the core relationships across access control, catalog, sales, purchasing, inventory, cash management, and finance. The detailed data dictionary, constraints, proposed fields, and column types are maintained in [Database Design](docs/04-database-design.md).
 
-```mermaid
-erDiagram
-	ROLES ||--o{ USERS : assigns
-	ROLES ||--o{ ROLE_PERMISSIONS : has
-	PERMISSIONS ||--o{ ROLE_PERMISSIONS : grants
+![vPOS entity relationship diagram](docs/diagrams/erd.svg)
 
-	CATEGORIES ||--o{ PRODUCTS : contains
-	UNITS ||--o{ PRODUCTS : measures
-	PRODUCTS ||--o{ PRODUCT_UNITS : offers
-	UNITS ||--o{ PRODUCT_UNITS : defines
-	UNITS ||--o{ ORDER_ITEMS : sold_in_unit
-	UNITS ||--o{ PURCHASE_ORDER_ITEMS : bought_in_unit
-
-	CUSTOMERS ||--o{ ORDERS : places
-	USERS ||--o{ ORDERS : processes
-	ORDERS ||--|{ ORDER_ITEMS : contains
-	PRODUCTS ||--o{ ORDER_ITEMS : sold_in
-	ORDERS ||--o{ PAYMENTS : receives
-	PAYMENT_METHODS ||--o{ PAYMENTS : uses
-
-	SUPPLIERS ||--o{ PURCHASE_ORDERS : supplies
-	USERS ||--o{ PURCHASE_ORDERS : creates
-	PURCHASE_ORDERS ||--|{ PURCHASE_ORDER_ITEMS : contains
-	PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : purchased
-
-	PRODUCTS ||--o{ STOCK_MOVEMENTS : tracks
-	USERS ||--o{ STOCK_MOVEMENTS : records
-	PURCHASE_ORDERS ||--o{ STOCK_MOVEMENTS : generates
-	ORDER_ITEMS ||--o{ STOCK_MOVEMENTS : generates
-
-	CASH_REGISTERS ||--o{ CASH_SESSIONS : contains
-	USERS ||--o{ CASH_SESSIONS : operates
-	CASH_SESSIONS ||--o{ CASH_MOVEMENTS : records
-	USERS ||--o{ CASH_MOVEMENTS : creates
-
-	EXPENSE_CATEGORIES ||--o{ EXPENSES : categorizes
-	USERS ||--o{ EXPENSES : creates
-	PAYMENT_METHODS ||--o{ EXPENSES : uses
-```
-
-**Review rule:** the database schema and [Database Design](docs/04-database-design.md) remain the source of truth. Update this diagram whenever a table or relationship changes.
+**Review rule:** the database schema and [Database Design](docs/04-database-design.md) remain the source of truth. Update this diagram whenever a table or relationship changes: edit the `TABLES` and `RELATIONSHIPS` lists in [`docs/diagrams/generate_erd.py`](docs/diagrams/generate_erd.py), then run `python3 docs/diagrams/generate_erd.py` to regenerate `docs/diagrams/erd.svg`.
 
 ## Technology Stack
 
@@ -160,18 +123,6 @@ Run the narrowest relevant test file while developing, then run the full suite b
 - Record sensitive operational changes, including refunds, price changes, stock adjustments, and role changes.
 - Back up PostgreSQL daily, retain backups off the application host, and test restoration regularly.
 
-## Senior Review Notes
-
-| Topic                 | Current position                                                                              | Review decision needed                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Frontend deployment   | The diagram shows Vercel, while the application documentation describes Blade-rendered pages. | Confirm whether Vercel is a target split frontend or whether the Laravel app serves the UI directly. |
-| Backend hosting       | EC2 with Nginx, PHP-FPM, Laravel, and PostgreSQL is shown in the diagram.                     | Confirm ownership of patching, monitoring, scaling, and database operations.                         |
-| Payment integration   | Bakong KHQR is represented as an external dependency behind a payment boundary.               | Confirm callback verification, timeout handling, idempotency, and reconciliation ownership.          |
-| Data protection       | Roles, permissions, auditability, and backups are required.                                   | Confirm retention, restore objectives, and access to production data.                                |
-| Operational readiness | Staging and production environments are expected.                                             | Define deployment approval, rollback, health checks, alerts, and release evidence.                   |
-
-The deployment image is intentionally retained as a review artifact. Its frontend split should be reconciled with the application architecture before production implementation.
-
 ## Documentation
 
 | #   | Document                                                        | Purpose                                                   |
@@ -195,3 +146,4 @@ The deployment image is intentionally retained as a review artifact. Its fronten
 - `MUST`, `SHOULD`, and `COULD` indicate MVP priority.
 - `Proposed` identifies a recommendation that is not yet part of the current schema or implementation.
 - Store money as `decimal`, never floating-point values.
+- Diagrams live in `docs/diagrams/` as SVG so they stay sharp, diffable, and viewable on GitHub. The ERD is generated by `generate_erd.py`; the two architecture diagrams are edited directly.

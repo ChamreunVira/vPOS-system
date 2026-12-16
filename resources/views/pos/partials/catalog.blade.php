@@ -81,7 +81,7 @@ $businessName = App\Models\Setting::get('business.name');
                     </span>
                     <span
                         class="flex aspect-4/3 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-5xl">
-                        <img :src="product.image_url || '{{ asset('images/product-placeholder.svg') }}'"
+                        <img :src="product.image_url || '{{ asset('images/product-placholder.png') }}'"
                             :alt="product.name" class="size-full object-cover">
                     </span>
                     <span class="mt-3 line-clamp-2 min-h-10 text-sm font-medium" x-text="product.name"></span>

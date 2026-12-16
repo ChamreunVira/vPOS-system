@@ -46,7 +46,7 @@
         {{-- <span class="flex size-9 items-center justify-center rounded-lg bg-neutral-950 text-base font-semibold text-white">v</span> --}}
         <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0 leading-tight">
             <p class="truncate text-base font-semibold">{{ config('vpos.name') }}</p>
-            <p class="text-xs text-ink-muted">{{ __('Mini mart POS') }}</p>
+            <p class="text-xs text-ink-muted">{{ __('Mini Point of Sale') }}</p>
         </div>
         <button type="button" @click="sidebarOpen = false" aria-label="{{ __('Close menu') }}"
             title="{{ __('Close menu') }}"
